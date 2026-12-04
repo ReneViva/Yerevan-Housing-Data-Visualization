@@ -42,3 +42,6 @@ Desktop.ini
 # Copyrighted source pages kept only locally (README and hashes are committed)
 data/raw/taxi_traffic_2026-11-24/*.html
 data/raw/taxi_traffic_2026-11-24/*.jpg
+
+# Upload copy of Submission/, rebuilt by /build-submission
+/Submission.zip

@@ -26,6 +26,15 @@ stopifnot(all(abs(r$budgets$direct - (r$budgets$rent + r$utilities + r$budgets$t
 stopifnot(all(abs(r$noncentral$direct_difference +
   r$noncentral$extra_hours * r$thresholds$break_even) < 1e-6, na.rm = TRUE))
 
+# ---- Claims written in words in the Rmd (abstract, hypotheses, conclusion) ----
+others <- r$districts[r$districts$district != "Kentron", ]
+stopifnot(all(others$rent < r$rent_kentron))                      # H1
+stopifnot(r$cheaper == nrow(r$noncentral))                          # H2, H3 baseline
+stopifnot(r$lowest_threshold > r$hourly)                            # H3 up to full wage
+stopifnot(r$reversals > 0, min(r$surge_grid$saving) < 0)            # H4
+stopifnot(max(r$budgets$taxi_cost) < r$rent_kentron - max(others$rent))
+stopifnot(all(r$noncentral$saving[r$noncentral$mode != "Taxi (Comfort)"] > 0))
+
 # ---- Archived baseline (approved analysis of 5-6 Nov 2026) ----
 # Public transport did not change, so its rows must match exactly.
 # Car time changed on purpose (shared traffic model, 24 Nov 2026); taxi is new.
@@ -73,7 +82,7 @@ for (d in unique(raw$district)) {
 # ---- Actual results, one sentence per chunk, for the Word guide ----
 f0 <- function(x) format(round(x), big.mark = ",")
 chunks <- list(
-  setup = "Sets chunk options: code is shown, charts are 9 by 5.5 inches and saved as PNG files in figures/.",
+  setup = "Sets chunk options (code hidden, charts 7 inches wide and saved as PNG files in figures/) and loads ggplot2 and dplyr.",
   load = sprintf("Loaded %s ads, %s tariff facts, %s wage years, %s taxi classes and %s traffic times. Winter bills total %s AMD a month; time is valued at %s AMD an hour; traffic scores are %s at 08:45 and %s at 18:30.",
     nrow(r$rentals), nrow(r$tariffs), nrow(r$wages), nrow(r$taxi), nrow(r$traffic),
     format(round(r$utilities, 2), big.mark = ","), format(round(r$time_value, 2), nsmall = 2),
@@ -91,6 +100,8 @@ chunks <- list(
     nrow(r$budgets), f0(min(r$budgets$taxi_cost)), f0(max(r$budgets$taxi_cost))),
   savings = sprintf("%s of %s district-mode examples stay cheaper than Kentron; savings range from %s to %s AMD a month. The focus district is %s.",
     r$cheaper, nrow(r$noncentral), f0(min(r$noncentral$saving)), f0(max(r$noncentral$saving)), r$focus_district),
+  surge = sprintf("Comfort costs %s AMD a month more than Start on average. Districts whose taxi saving falls below zero at some surge level: %s.",
+    f0(r$class_gap), if (length(r$surge_losers)) paste(r$surge_losers, collapse = ", ") else "none"),
   taxi_classes = sprintf("Comfort costs %s AMD a month more than Start on average. Compared with Kentron by bus, the lowest saving in the surge range is %s AMD a month.",
     f0(r$class_gap), f0(min(r$surge_grid$saving))),
   stress = sprintf("The grid has %s combinations outside Kentron. %s of them are more expensive than Kentron (%s with a taxi); this is a count of what-if cases, not a probability.",

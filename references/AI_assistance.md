@@ -54,8 +54,40 @@ At the student's request, Claude:
 Car results changed on purpose: the car now uses the same traffic model as the
 taxi instead of "1.5 × empty-road time".
 
+## 4 December 2026: instructor's report guidelines and the Submission folder
+
+The students received the instructor's "Guidelines for Reports". At their
+request, Claude:
+
+- restructured the Rmd as a research paper: author line (Rene Vartanian and
+  Gor Sahakyan), abstract and keywords, overview, data description, literature
+  review, four hypotheses (H1–H4), methodology, analysis, conclusion,
+  references and an appendix. Code is hidden (`echo = FALSE`), the libraries
+  moved to the setup chunk, chunk comments were removed, and figures are
+  numbered with captions;
+- wrote the new text. Every number in it still comes from inline R, and the
+  sentences that state results in words are checked by `stopifnot` lines in
+  `.claude/skills/knit-report/knit_and_check.R`;
+- found the literature-review sources with a research agent and cited only
+  sources whose existence was checked (see `references/Sources_and_method.md`
+  for how far each one was read);
+- improved chart labels and legends after an independent chart review: named
+  axis and legend titles, sparse districts marked in Figure 1, no overlapping
+  tick labels, negative heatmap values kept visible, and two supporting charts
+  moved to the Appendix to stay near 8 pages;
+- fixed one Run All problem: the rent chunk overwrote `rentals`, so running it
+  twice failed. It now writes `rentals_plot`;
+- added the `/build-submission` skill, which builds `Submission/` and checks
+  that Run All works twice and that two knits give the same PDF text;
+- rebuilt the Word companion as a study aid.
+
+The analysis, data and numerical results did not change. The archived baseline
+checks still pass.
+
 ## Before submission
 
-The student should be able to explain the code, methods and results
-independently, and should confirm the instructor's project and AI-assistance
-rules.
+
+
+Both authors should be able to explain the code, methods and results
+independently (the Word companion is for this), and should confirm the
+instructor's AI-assistance rules.

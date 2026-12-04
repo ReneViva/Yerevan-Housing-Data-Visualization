@@ -41,46 +41,67 @@ Course examples are teaching material, not mandatory methods. A new package
 
 ## 2. Instructor requirements: confirmed vs. not confirmed
 
-No project brief, rubric or deadline was found in the course repo. Keep these
-categories separate and never invent a missing academic rule.
+Keep these categories separate and never invent a missing academic rule.
 
-- **From previous DS116 homework (reported by the user, e.g. "Decoding the
-  Gym"):** an executable `.Rmd`; a rendered PDF or HTML; code that runs from
-  start to end; clear chart titles, axis labels and legends; short written
-  interpretations of findings; dataset files organized so the report reproduces.
-- **Packages used in the course:** ggplot2, dplyr, GGally, hexbin. No official
-  mandatory list for this project. Prioritize ggplot2 and dplyr.
-- **Citation style:** not confirmed. Cite every dataset and method source with
-  publisher, title, dates, URL and access date in one consistent format. Do not
-  assume APA or MLA.
+- **Confirmed (instructor's "Guidelines for Reports", `Project-guidlines.pdf`,
+  received 4 Dec 2026; kept locally, not in Git):**
+  - First chunk `setup`: `knitr::opts_chunk$set(warning = F, message = F,
+    echo = F)` for all chunks (no visible code) and **all `library()` calls**.
+  - YAML has Title, Author and Date. No commented code in chunks.
+  - About **8 pages**; charts of reasonable size; no one-chart pages or large
+    white space; **numbered figures**; every chart tells a story with
+    non-trivial interpretation; the report looks like a scientific paper.
+  - Structure: Title, Author, Abstract, Keywords, Overview/Introduction, Data
+    description, Literature review, Hypotheses, Methodology, Analysis (Results
+    and discussion), Conclusion and recommendations, References, Appendix.
+  - Every plot: title, meaningful axis labels and legends (not raw variable
+    names), no overlapping axis text, principles of good visualization.
+  - Submission: fully reproducible project with the PDF, the Rmd and all input
+    files; running the code must give exactly the same output. The instructor
+    also said it must run with **Run All** without any problem.
+  - The authors must be able to explain the code and the topic.
+- **Packages used in the course:** ggplot2, dplyr, GGally, hexbin. Prioritize
+  ggplot2 and dplyr.
+- **Citation style:** not confirmed. Use one consistent author–year format with
+  URL and access date. Do not claim APA or MLA.
 - **AI policy:** not confirmed. Keep AI assistance transparent, verify all
-  generated analysis and citations, and make sure the student can explain the
+  generated analysis and citations, and make sure the students can explain the
   code. Flag academic-integrity concerns before submission.
-- **Still needs instructor confirmation:** project rubric, deadline, length,
-  submission format, required methods, citation style and AI policy.
+- **Still needs instructor confirmation:** rubric, deadline, citation style and
+  AI policy.
 
 ## 3. The user's own requirements
 
-- Two principal deliverables: the root **`Yerevan_Housing_Research.Rmd`** and
-  the root **`Yerevan_Housing_Code_Companion.docx`**. HTML and PDF in
-  `outputs/` are for reading.
-- Simple academic English for a beginner R student at AUA.
-- The report reads as **question → chart → short bold Answer**, in the style of
-  the professor's lecture Rmd files: plain YAML, one setup chunk, `library()`,
-  `read.csv`, one `+` per ggplot line, short plain comments, blank lines between
-  steps. No custom CSS, HTML wrappers, tidyr or other packages outside the course
-  unless the user approves. Checks live in `.claude/skills/knit-report/`, not in
-  the student Rmd.
+- Group project: **Rene Vartanian and Gor Sahakyan** (author line).
+- Deliverables: the root **`Yerevan_Housing_Research.Rmd`** (source of truth)
+  and the generated **`Submission/`** folder that is handed in. The root
+  **`Yerevan_Housing_Code_Companion.docx`** is a study aid for explaining the
+  code; it is **not** submitted. HTML and PDF in `outputs/` are for reading.
+- Simple academic English for beginner R students at AUA.
+- The PDF is a research paper (section 2 structure); each Analysis subsection
+  has a question heading, one numbered figure and a discussion that names its
+  hypothesis (H1–H4). Six figures in the body, two (traffic by hour, taxi surge)
+  in the Appendix. Code style follows the professor's lecture Rmd files: plain
+  YAML, one setup chunk with the libraries, `read.csv`, one `+` per ggplot
+  line, **no comments in chunks** (explanations live in the Word companion),
+  blank lines between steps. No custom CSS, HTML wrappers, tidyr or other
+  packages outside the course unless the user approves. Checks live in
+  `.claude/skills/knit-report/`, not in the student Rmd.
+- **Run All safety:** a chunk must never overwrite an input it reads (for
+  example write `rentals_plot`, not `rentals <- left_join(rentals, ...)`), so
+  running every chunk twice gives no error.
 - The Rmd reads only flat CSVs in `data/` and calculates every result itself.
   `knitr` saves the charts to `figures/` through `fig.path` (8 charts).
+  Claims written in words are guarded by `stopifnot` checks in
+  `knit_and_check.R`.
 - Three commuting modes (since 24 Nov 2026): public transport, private car and
   Yandex Taxi (Comfort; Start in one comparison chart). Car and taxi share the
   traffic model `t = free-flow × (1 + 0.13 × (score − 2))`; trips at 08:45 and
   18:30. Surge and the score-to-minutes conversion are labeled assumptions.
 - Charts should be varied and chosen for what best explains the data (current
-  set: boxplots, line chart by hour, grouped bars, stacked bars, grouped bars for
-  the focus district, small-multiple lines for surge, heatmap, dot plot). Reasons
-  are in `references/Sources_and_method.md`.
+  set: boxplots, grouped bars, stacked bars, grouped bars for the focus
+  district, dot plot, heatmap; Appendix: line chart by hour, small-multiple
+  lines for surge). Reasons are in `references/Sources_and_method.md`.
 - The Word companion explains the exact chunks in the same order, includes every
   chart, and its code must be **extracted from the Rmd**, never retyped.
 - Use real data. Never claim a hypothesis is proven only because a p-value is
@@ -115,8 +136,9 @@ so do not add more raw third-party data to it without asking. Keep credentials,
 
 | Path | Contents |
 |---|---|
-| `Yerevan_Housing_Research.Rmd` | Main report, 10 chunks, 8 charts |
-| `Yerevan_Housing_Code_Companion.docx` | Chunk-by-chunk Word guide |
+| `Yerevan_Housing_Research.Rmd` | Main report (source of truth), 11 chunks, 8 charts |
+| `Submission/` | Generated by `/build-submission`: Rmd, PDF, README.txt and only the CSVs the Rmd reads. Never edit by hand. `Submission.zip` is ignored by Git. |
+| `Yerevan_Housing_Code_Companion.docx` | Chunk-by-chunk Word guide (study aid, not submitted) |
 | `data/` | `rentals.csv` (276 ads), `tariffs.csv`, `wages.csv`, `sources.csv`; added 24 Nov 2026 for the taxi comparison: `taxi_tariffs.csv`, `traffic_score_weekday.csv`, `traffic_benchmarks.csv` |
 | `data/raw/taxi_traffic_2026-11-24/` | Raw snapshots, hashes and provenance for the taxi/traffic files. Copyrighted pages: check before publishing. |
 | `figures/`, `outputs/` | Generated by Knit |
@@ -135,6 +157,7 @@ Project skills (in `.claude/skills/`):
 - `/knit-report`: render HTML, PDF and figures in a clean R session and check them.
 - `/update-companion`: rebuild the Word guide from the Rmd and check that it matches.
 - `/course-scope-check`: review a change or the whole report against DS116.
+- `/build-submission`: build `Submission/` and prove Run All and the PDF reproduce.
 
 Project agents (in `.claude/agents/`), all advisory:
 - `researcher`: Armenian housing, transport and utility sources.
@@ -155,6 +178,8 @@ or the task truly needs an independent review. Don't repeat an investigation.
   legend, readable text, colour-blind-safe colours.
 - If code changed, rebuild and check the Word companion (`/update-companion`)
   and inspect its pages.
+- Rebuild `Submission/` (`/build-submission`) after any change to the Rmd or
+  the data it reads, and look at the PDF pages (page count, figure placement).
 - Report only checks that were actually run, with their results and limits.
 
 ## 8. Approvals

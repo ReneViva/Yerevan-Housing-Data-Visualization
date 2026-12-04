@@ -20,15 +20,22 @@ description: Check a proposed change, or the whole Yerevan housing report, again
 2. **Score the change or report** against this list. Mark each item
    pass / needs work / not applicable:
 
-   - It is about **visualizing** data: each section is a question, a chart and a
-     short takeaway. No new section is mainly tables or numbers.
+   - It meets the instructor's **Guidelines for Reports** (`Project-guidlines.pdf`,
+     summarised in `CLAUDE.md` section 2): echo = FALSE and all libraries in the
+     setup chunk; Title/Author/Date; no comments in chunks; about 8 pages;
+     research-paper structure (Abstract ... Appendix); numbered figures; title,
+     meaningful axis labels and legends; no overlapping axis text; no one-chart
+     pages; non-trivial interpretation of every figure; Run All works.
+   - It is about **visualizing** data: each Analysis subsection is a question, a
+     numbered chart and its discussion. No new section is mainly tables or numbers.
    - The technique belongs to a course topic (ggplot2, distributions,
      categorical, multivariate, uncertainty, colours, principles, time series,
      spatial, PCA/clusters). Name the topic.
    - Built with ggplot2 + dplyr; any other package is justified and approved.
    - Titles, axis labels with units, legends, captions; colour-blind-safe palette.
    - Written interpretation of findings, not only plots.
-   - Runs from start to end; the Rmd reads only `data/`; HTML/PDF render.
+   - Runs from start to end (`/build-submission` passes); the Rmd reads only
+     `data/`; the PDF renders the same way twice.
    - Sources cited consistently (publisher, title, date, URL, access date).
    - Statistics are honest: no fabricated p-values, observed vs. modeled is
      labeled, small samples are marked.

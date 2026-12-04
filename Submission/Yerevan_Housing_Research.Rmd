@@ -1,0 +1,793 @@
+---
+title: "Does Cheaper Housing Make Life More Expensive?"
+subtitle: "Rent, commuting and winter bills in Yerevan"
+author: "Rene Vartanian and Gor Sahakyan"
+date: "December 2026"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: true
+    fig_caption: true
+  html_document:
+    number_sections: true
+    fig_caption: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.width = 7, fig.height = 3.8, out.width = "80%",
+                      fig.align = "center", fig.pos = "!htb",
+                      dpi = 150, dev = "png", fig.path = "figures/")
+options(scipen = 999)
+
+library(ggplot2)
+library(dplyr)
+
+theme_set(theme_bw())
+```
+
+```{r load}
+rentals <- read.csv("data/rentals.csv")
+tariffs <- read.csv("data/tariffs.csv")
+wages   <- read.csv("data/wages.csv")
+taxi    <- read.csv("data/taxi_tariffs.csv")
+traffic <- read.csv("data/traffic_score_weekday.csv")
+
+rate <- function(name) tariffs$value[tariffs$parameter == name]
+
+days      <- 22
+commuters <- 1
+
+wage       <- wages$Value[wages$Year == 2025]
+hourly     <- wage / (22 * 8)
+time_value <- hourly / 2
+
+utilities <- 150 * rate("electric_day_low") +
+  50 * rate("electric_night_low") +
+  100 * rate("gas_per_1000m3") / 1000 +
+  8 * rate("water_per_m3")
+
+k <- 0.13
+score_morning <- traffic$yandex_score[traffic$time == "08:45"]
+score_evening <- traffic$yandex_score[traffic$time == "18:30"]
+
+taxi_wait <- 3
+
+taxi_fare <- function(km, minutes, class, surge = 1) {
+  t <- taxi[match(class, taxi$service_class), ]
+  price <- t$minimum_price_amd +
+    t$city_amd_per_km * pmax(km - 1, 0) +
+    t$city_amd_per_min * pmax(minutes - 2.5, 0)
+  ceiling(surge * price / 100) * 100
+}
+```
+
+# Abstract {-}
+
+Rent in central Yerevan (Kentron) is high, so many people who work in the
+centre rent farther out and commute. We ask whether the rent they save is
+eaten up by commuting by bus, private car or Yandex Taxi, by the time spent
+travelling and by winter utility bills. We combine `r nrow(rentals)` real
+asking rents for comparable two-room flats with official tariffs, road routes
+and a traffic model, and compare monthly budgets in every district with
+Kentron through a series of charts. In the baseline, every district stays
+cheaper than Kentron for all three ways of commuting, even when travel time is
+given a money value. The saving becomes small, and sometimes disappears, only
+under heavy assumptions: a daily taxi under strong surge pricing, two
+commuters, many working days and a cold winter.
+
+**Keywords:** Yerevan, housing affordability, rent, commuting cost, value of
+time, data visualization
+
+# Overview
+
+Someone who works near Republic Square must choose where to live. Renting in
+Kentron saves travel, but rent is higher. Renting in a cheaper district saves
+rent, but adds bus fares, fuel or taxi fares, and hours on the road. The
+question matters for students, young workers and families who move to
+Yerevan, and for anyone comparing two real offers.
+
+This report answers it with charts. Each chart compares the districts of
+Yerevan with Kentron and is followed by a short discussion. The results can be
+used as a checklist: a reader can see which costs matter most, and which
+assumptions could change the answer for their own household. The study is
+descriptive. It does not claim that location *causes* a price difference.
+
+# Data description
+
+All inputs are small CSV files in the `data` folder. The report calculates
+every number from them.
+
+- **Rents** (`rentals.csv`): `r nrow(rentals)` advertisements for two-room,
+  furnished flats of 45–75 m² from one Yerevan real-estate agency (WSE.AM),
+  collected on 5 November 2026. They are asking prices, not signed leases.
+  Each row also has the road distance and the empty-road driving time from the
+  flat to Republic Square and back, calculated with OSRM on OpenStreetMap
+  roads.
+- **Utilities and bus fares** (`tariffs.csv`): official tariffs for
+  electricity (Electric Networks of Armenia), natural gas (Public Services
+  Regulatory Commission), water (Veolia Djur) and public transport (Yerevan
+  Municipality).
+- **Wages** (`wages.csv`): Armstat's average gross monthly wage, used to give
+  commuting time a money value.
+- **Taxi fares** (`taxi_tariffs.csv`): Yandex Go's published Yerevan rates
+  for each service class, read on 24 November 2026.
+- **Traffic** (`traffic_score_weekday.csv`): Yandex's 0–10 traffic score for
+  an average weekday, 07:00–22:00, read from a published Yandex chart.
+
+The sample is one agency's catalogue, so it is not a random sample of Yerevan
+flats. Some districts have fewer than 10 ads; we mark them in the charts.
+
+# Literature review
+
+Urban economics explains why rent changes with distance from the centre. In
+the monocentric city model (Alonso, 1964; Mills, 1967; Muth, 1969), households
+trade higher rent near the centre against the cost of travelling to it, so
+rent should fall and commuting costs should rise with distance. Figures 1 and
+2 look at both sides of this trade-off in Yerevan.
+
+Because of this trade-off, housing costs alone can mislead. The H+T
+Affordability Index of the Center for Neighborhood Technology (2025) adds
+transport costs to housing costs for every US neighbourhood and uses a
+combined benchmark of 45% of income instead of the usual 30% for housing
+alone. Mattingly and Morrissey (2014) built similar housing-plus-transport
+indicators for Auckland and found a very different pattern of affordability
+once commuting costs were included. Our direct monthly cost follows the same
+idea on a much smaller scale.
+
+Commuting time has a cost too. In his review, Small (2012) concludes that the
+value of time for commuting is typically about half of the gross wage rate,
+and the U.S. Department of Transportation (2016) values local personal travel
+at 50% of hourly household income, with a range of 35–60%. We therefore use
+half of the average wage as the baseline and also test values from zero to the
+full wage. These values come from high-income countries, so applying them to
+Yerevan is an assumption.
+
+For Yerevan, the Asian Development Bank (2019) describes a road network built
+around radial routes, with the main traffic load in the centre and a metro of
+limited coverage. The World Bank (2024) reports low housing vacancy in Armenia
+and extra pressure on housing from the recent refugee inflow. We found no
+peer-reviewed or official study of rent levels by district in Yerevan, so this
+report offers a small descriptive comparison, not a market estimate.
+
+# Hypotheses
+
+We test four hypotheses. Each one can be shown to be false by the charts.
+
+- **H1.** The median asking rent is lower in every other district than in
+  Kentron.
+- **H2.** For a person who works in the centre, the monthly cash cost (rent,
+  utilities and transport) is lower outside Kentron, whether they commute by
+  bus, by car or by taxi.
+- **H3.** Giving commuting time a money value (half of the average hourly
+  wage) does not remove that saving.
+- **H4.** Under heavy but possible conditions (two commuters, many working
+  days, extra heating, expensive time or taxi surge pricing), Kentron can
+  become the cheaper choice.
+
+We do not use p-values. The ads are not a random sample, and the scenarios are
+examples, not independent households. A hypothesis is supported when the chart
+shows it in all the cases it covers.
+
+# Methodology
+
+The destination for everyone is Republic Square. For each district we take the
+median rent and the median route of its ads, and build a monthly budget:
+
+- **Direct cost** = rent + utilities + transport. Utilities are a winter month
+  (150 kWh day and 50 kWh night electricity, 100 m³ gas, 8 m³ water), the same
+  in every district. Heating is counted once, as gas.
+- **Cost including time** = direct cost + commuting hours × value of time. The
+  baseline value of time is half of the 2025 average gross wage per hour
+  (`r format(round(time_value), big.mark = ",")` AMD an hour).
+
+The household has one commuter working 22 days a month, leaving at 08:45 and
+returning at 18:30. We compare three ways of commuting:
+
+- **Public transport:** 12 km/h along the road route plus 15 minutes of walking
+  and waiting per trip; the cheaper of single tickets or a 30-day pass.
+- **Private car:** road time plus 5 minutes of parking per trip; 60 AMD per km
+  plus 10,000 AMD of parking a month.
+- **Taxi (Yandex Comfort):** one ride each way, priced with Yandex's fare rule
+  (minimum price + price per km + price per minute, rounded up to 100 AMD),
+  plus 3 minutes of waiting per trip.
+
+Car and taxi share one traffic model: road time = empty-road time ×
+(1 + 0.13 × (Yandex score − 2)). The scores are `r score_morning` at 08:45 and
+`r score_evening` at 18:30. Figure 7 in the Appendix shows how this stretches
+the trip through the day, and Appendix A explains the choice of 0.13. A
+Kentron renter does not need a taxi, so taxi users are compared with a Kentron
+renter who takes the bus.
+
+All charts are made with ggplot2 and all data steps with dplyr.
+
+# Analysis
+
+## Where is rent cheaper?
+
+```{r rent, fig.height = 4.2, fig.cap = "Monthly asking rent of two-room flats by district, ordered by median rent."}
+districts <- rentals %>%
+  group_by(district) %>%
+  summarise(n = n(),
+            rent = median(rent_amd),
+            km = median(round_trip_km),
+            minutes = median(freeflow_minutes))
+
+rent_kentron <- districts$rent[districts$district == "Kentron"]
+
+district_order <- districts$district[order(districts$rent)]
+
+districts$label <- paste0(districts$district, " (n=", districts$n, ")")
+label_order <- districts$label[order(districts$rent)]
+
+rentals_plot <- left_join(rentals, districts[c("district", "label", "n")],
+                          by = "district") %>%
+  mutate(group = ifelse(district == "Kentron", "Kentron",
+                        ifelse(n < 10, "Fewer than 10 ads (read with care)",
+                               "10 or more ads")))
+
+ggplot(rentals_plot, aes(x = factor(label, levels = label_order),
+                         y = rent_amd / 1000,
+                         fill = group)) +
+  geom_boxplot(width = 0.6) +
+  coord_flip() +
+  scale_fill_manual(values = c("Kentron" = "grey40",
+                               "10 or more ads" = "#286C8E",
+                               "Fewer than 10 ads (read with care)" = "#8DB3C7")) +
+  labs(title = "Monthly asking rent by district",
+       x = "District (number of ads)",
+       y = "Monthly asking rent (thousand AMD)",
+       fill = "District group",
+       caption = "Boxes: middle half of the ads. Line: median.") +
+  theme(legend.position = "bottom")
+```
+
+Figure 1 shows the asking rents of each district. Kentron has the highest
+median rent,
+`r format(rent_kentron, big.mark = ",")` AMD a month. The other district
+medians lie between `r format(min(districts$rent), big.mark = ",")` and
+`r format(max(districts$rent[districts$district != "Kentron"]), big.mark = ",")`
+AMD, so moving out of the centre saves roughly
+`r format(rent_kentron - max(districts$rent[districts$district != "Kentron"]), big.mark = ",")`
+to `r format(rent_kentron - min(districts$rent), big.mark = ",")` AMD a month
+at the median. This supports **H1**. The boxes still overlap: some Kentron
+flats are cheaper than some flats in Arabkir or Davtashen, so the district
+alone does not decide the price. After Kentron, the highest medians are in
+`r paste(districts$district[districts$district != "Kentron" & districts$rent == max(districts$rent[districts$district != "Kentron"])], collapse = ", ")`.
+`r sum(districts$n < 10)` districts have fewer than 10 ads, and their medians
+could move with a few more ads.
+
+## How long is the commute?
+
+```{r commute, fig.height = 4.2, fig.cap = "Modeled one-way travel time to Republic Square, by district and way of commuting."}
+districts <- districts %>%
+  mutate(road_in = minutes / 2 * (1 + k * (score_morning - 2)),
+         road_out = minutes / 2 * (1 + k * (score_evening - 2)))
+
+public <- districts %>%
+  mutate(mode = "Public transport",
+         trip_minutes = km / 12 * 60 + 30)
+
+car <- districts %>%
+  mutate(mode = "Private car",
+         trip_minutes = road_in + road_out + 10)
+
+taxi_trips <- districts %>%
+  mutate(mode = "Taxi (Comfort)",
+         trip_minutes = road_in + road_out + 2 * taxi_wait)
+
+travel <- rbind(public, car, taxi_trips)
+
+mode_colors <- c("Public transport" = "#8DB3C7",
+                 "Private car" = "#286C8E",
+                 "Taxi (Comfort)" = "#AF572E")
+mode_order <- names(mode_colors)
+
+ggplot(travel, aes(x = factor(label, levels = label_order),
+                   y = trip_minutes / 2,
+                   fill = factor(mode, levels = rev(mode_order)))) +
+  geom_col(position = "dodge", width = 0.75) +
+  coord_flip() +
+  scale_fill_manual(values = mode_colors, breaks = mode_order) +
+  labs(title = "Average one-way trip to Republic Square",
+       x = "District (number of ads)",
+       y = "Minutes, one way (modeled)",
+       fill = "Commuting mode",
+       caption = paste("Bus: 12 km/h + 15 min. Car: traffic time + 5 min parking.",
+                       "Taxi: traffic time + 3 min waiting.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom")
+```
+
+Figure 2 compares the modeled trips. Commuting time grows with distance, but
+the way of travelling matters more
+than the district. A one-way trip takes from
+`r round(min(travel$trip_minutes / 2), 1)` to
+`r round(max(travel$trip_minutes / 2), 1)` minutes. The bus is the slowest
+from every district, because walking and waiting add a fixed 15 minutes and
+buses are slower than cars. Car and taxi use the same roads and the same
+traffic model, so their bars are almost equal. Rent and distance do not line
+up: Nor Nork is among the cheapest districts in Figure 1 but has one of the
+longest trips, while Erebuni and Shengavit are both cheap and close. These are
+modeled times, not timed journeys.
+
+## What does a month cost?
+
+```{r budgets, fig.height = 4, fig.cap = "Monthly cash budget (rent, winter utilities and transport) by district, one panel per way of commuting."}
+bus_cost <- commuters * min(2 * days * rate("fare_single"), rate("fare_30day"))
+
+budgets <- travel %>%
+  mutate(car_cost = commuters * (km * days * 60 + 10000),
+         taxi_cost = commuters * days * (taxi_fare(km / 2, road_in, "Comfort") +
+                                         taxi_fare(km / 2, road_out, "Comfort")),
+         transport = ifelse(mode == "Public transport", bus_cost,
+                            ifelse(mode == "Private car", car_cost, taxi_cost)),
+         hours = trip_minutes * days * commuters / 60,
+         direct = rent + utilities + transport,
+         with_time = direct + hours * time_value)
+
+components <- rbind(
+  data.frame(label = budgets$label, mode = budgets$mode,
+             part = "Rent", amd = budgets$rent),
+  data.frame(label = budgets$label, mode = budgets$mode,
+             part = "Utilities", amd = utilities),
+  data.frame(label = budgets$label, mode = budgets$mode,
+             part = "Transport", amd = budgets$transport))
+
+components$part <- factor(components$part,
+                          levels = c("Transport", "Utilities", "Rent"))
+
+ggplot(components, aes(x = factor(label, levels = label_order),
+                       y = amd / 1000,
+                       fill = part)) +
+  geom_col(width = 0.7) +
+  coord_flip() +
+  facet_wrap(~factor(mode, levels = mode_order)) +
+  scale_fill_manual(values = c("Rent" = "#8DB3C7",
+                               "Utilities" = "grey30",
+                               "Transport" = "#AF572E"),
+                    breaks = c("Rent", "Utilities", "Transport")) +
+  scale_y_continuous(breaks = c(0, 200, 400)) +
+  labs(title = "Monthly cash cost: rent + winter bills + commuting",
+       x = "District (number of ads)",
+       y = "Thousand AMD per month",
+       fill = "Cost component",
+       caption = paste("Rent is the median asking rent (observed).",
+                       "Winter bills and transport are modeled.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom")
+```
+
+Figure 3 adds up each monthly budget. Rent is by far the largest part of every
+budget, so the rent differences from
+Figure 1 carry through to the monthly totals. Winter bills add the same
+`r format(round(utilities), big.mark = ",")` AMD everywhere. Transport is
+where the three modes differ: a bus pass costs the same
+`r format(bus_cost, big.mark = ",")` AMD in every district, while a daily
+Comfort taxi costs from `r format(min(budgets$taxi_cost), big.mark = ",")` AMD
+(Kentron) to `r format(max(budgets$taxi_cost), big.mark = ",")` AMD a month,
+because each fare grows with every kilometre and minute. Even the largest
+taxi bill is smaller than the smallest rent saving in Figure 1
+(`r format(rent_kentron - max(districts$rent[districts$district != "Kentron"]), big.mark = ",")`
+AMD), which already points towards **H2**.
+
+## How much saving is left after commuting?
+
+```{r savings, fig.height = 3.6, fig.cap = "Rent saved, extra costs and the saving left, for the district with the smallest saving compared with Kentron."}
+central <- budgets %>%
+  filter(district == "Kentron") %>%
+  select(mode,
+         central_direct = direct,
+         central_hours = hours,
+         central_total = with_time,
+         central_transport = transport)
+
+taxi_central <- central %>%
+  filter(mode == "Public transport") %>%
+  mutate(mode = "Taxi (Comfort)")
+
+central <- central %>%
+  filter(mode != "Taxi (Comfort)") %>%
+  rbind(taxi_central)
+
+comparisons <- budgets %>%
+  left_join(central, by = "mode") %>%
+  mutate(saving = central_total - with_time,
+         direct_difference = direct - central_direct,
+         extra_hours = hours - central_hours)
+
+noncentral <- comparisons %>%
+  filter(district != "Kentron")
+
+cheaper <- sum(noncentral$saving > 0)
+
+focus_district <- noncentral$district[which.min(noncentral$saving)]
+
+focus <- noncentral %>%
+  filter(district == focus_district) %>%
+  mutate(rent_saved = rent_kentron - rent,
+         transport_added = transport - central_transport,
+         time_added = extra_hours * time_value)
+
+steps <- rbind(
+  data.frame(mode = focus$mode, step = "Rent saved",
+             amd = focus$rent_saved),
+  data.frame(mode = focus$mode, step = "Extra transport",
+             amd = -focus$transport_added),
+  data.frame(mode = focus$mode, step = "Extra time",
+             amd = -focus$time_added),
+  data.frame(mode = focus$mode, step = "Saving left",
+             amd = focus$saving))
+
+steps$step <- factor(steps$step, levels = c("Rent saved", "Extra transport",
+                                            "Extra time", "Saving left"))
+steps$mode <- factor(steps$mode, levels = mode_order)
+
+ggplot(steps, aes(x = step, y = amd / 1000, fill = mode)) +
+  geom_col(position = "dodge", width = 0.75) +
+  geom_hline(yintercept = 0) +
+  geom_text(aes(label = round(amd / 1000),
+                vjust = ifelse(amd < 0, 1.5, -0.5)),
+            position = position_dodge(width = 0.75), size = 3) +
+  scale_fill_manual(values = mode_colors, breaks = mode_order) +
+  scale_y_continuous(expand = expansion(mult = 0.15)) +
+  labs(title = paste("Living in", focus$label[1], "instead of Kentron"),
+       x = "Part of the monthly comparison",
+       y = "Thousand AMD per month",
+       fill = "Commuting mode",
+       caption = paste("Negative bars are extra costs.",
+                       "Taxi is compared with a Kentron renter who takes the bus.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom")
+```
+
+Figure 4 takes the hardest case: `r focus_district` (only `r focus$n[1]` ads),
+the district whose saving is smallest. Its rent is
+`r format(focus$rent_saved[1], big.mark = ",")` AMD a month lower than in
+Kentron. Extra transport and the money value of extra travel time take part of
+that away, most of all with a daily taxi, but the bar for the saving left
+stays above zero for every mode: even with a taxi it is
+`r format(round(focus$saving[focus$mode == "Taxi (Comfort)"]), big.mark = ",")`
+AMD a month. Over all districts, `r cheaper` of the `r nrow(noncentral)`
+district–mode examples stay cheaper than Kentron when time is valued at about
+`r round(time_value)` AMD an hour. In the baseline, this supports **H2** and
+**H3**.
+
+```{r surge}
+surge_grid <- expand.grid(surge = seq(1, 2, by = 0.1),
+                          class = c("Start", "Comfort"),
+                          district = districts$district,
+                          stringsAsFactors = FALSE) %>%
+  left_join(districts, by = "district") %>%
+  mutate(taxi_month = commuters * days *
+           (taxi_fare(km / 2, road_in, class, surge) +
+            taxi_fare(km / 2, road_out, class, surge)),
+         taxi_hours = (road_in + road_out + 2 * taxi_wait) * days * commuters / 60,
+         time_cost = taxi_hours * time_value,
+         total = rent + utilities + taxi_month + time_cost)
+
+kentron_bus <- central$central_total[central$mode == "Public transport"]
+
+surge_grid <- surge_grid %>%
+  mutate(saving = kentron_bus - total) %>%
+  filter(district != "Kentron")
+
+normal <- surge_grid %>% filter(surge == 1)
+class_gap <- mean(normal$taxi_month[normal$class == "Comfort"] -
+                  normal$taxi_month[normal$class == "Start"])
+
+surge_losers <- unique(surge_grid$district[surge_grid$saving < 0])
+```
+
+Taxi prices are not fixed. The cheaper Start class costs about
+`r format(round(class_gap), big.mark = ",")` AMD a month less than Comfort, and
+surge pricing raises every fare. Figure 8 in the Appendix repeats the taxi
+comparison for surge multipliers from 1.0 to 2.0. At double prices the lowest
+saving is `r format(round(min(surge_grid$saving)), big.mark = ",")` AMD a
+month (`r surge_grid$district[which.min(surge_grid$saving)]`,
+`r surge_grid$class[which.min(surge_grid$saving)]`)`r ifelse(length(surge_losers) > 0, paste0(", so strong surge pricing can make Kentron cheaper for a daily taxi user from ", paste(surge_losers, collapse = ", "), ". This is the first sign for **H4**"), "")`.
+
+## When would the saving disappear?
+
+```{r threshold, fig.height = 3.8, fig.cap = "Break-even value of one hour of commuting, compared with the average hourly wage."}
+thresholds <- noncentral %>%
+  mutate(break_even = ifelse(direct_difference < 0 & extra_hours > 0,
+                             -direct_difference / extra_hours, NA))
+
+lowest_threshold <- min(thresholds$break_even, na.rm = TRUE)
+
+no_break_even <- sum(is.na(thresholds$break_even))
+
+points <- thresholds %>%
+  filter(!is.na(break_even))
+
+ggplot(points, aes(x = break_even / 1000,
+                   y = factor(label, levels = label_order))) +
+  geom_point(color = "#286C8E", size = 3) +
+  geom_vline(xintercept = hourly / 1000, linetype = "dashed", color = "#AF572E") +
+  facet_wrap(~factor(mode, levels = mode_order)) +
+  labs(title = "How much would an hour of commuting need to be worth?",
+       x = "Break-even value of time (thousand AMD per hour)",
+       y = "District (number of ads)",
+       caption = paste("Dashed line: the average gross hourly wage.",
+                       "Left of a dot, that district is still cheaper.",
+                       sep = "\n")) +
+  theme(panel.spacing.x = unit(1, "lines"))
+```
+
+Figure 5 asks how much an hour of commuting would have to be worth before a
+district loses its saving. The lowest break-even value is about
+`r format(round(lowest_threshold), big.mark = ",")` AMD an hour, well above
+the full average wage of `r format(round(hourly), big.mark = ",")` AMD an hour
+(dashed line). Every dot lies to the right of that line, so the result of
+Figure 4 does not depend on our choice of half the wage: **H3** holds for any
+value of time up to the full wage. There is no taxi panel: in all
+`r no_break_even` taxi examples the taxi is faster than the bus from Kentron,
+so valuing time only adds to the saving. The leftmost dots belong to
+`r paste(head(points$district[order(points$break_even)], 2), collapse = " and ")`,
+which combine a small rent saving with a long trip.
+
+## When can the answer change?
+
+```{r stress, fig.height = 4.6, fig.cap = "Saving compared with Kentron in a heavy case: two commuters, 26 working days and extra gas outside Kentron."}
+grid <- expand.grid(workers = c(1, 2),
+                    workdays = c(16, 22, 26),
+                    fraction = c(0, 0.25, 0.5, 1),
+                    extra_gas = c(0, 75, 150),
+                    district = districts$district,
+                    mode = c("Public transport", "Private car", "Taxi (Comfort)"),
+                    stringsAsFactors = FALSE)
+
+scenarios <- grid %>%
+  left_join(travel, by = c("district", "mode")) %>%
+  mutate(bus = workers * pmin(2 * workdays * rate("fare_single"),
+                             rate("fare_30day")),
+         car = workers * (km * workdays * 60 + 10000),
+         cab = workers * workdays * (taxi_fare(km / 2, road_in, "Comfort") +
+                                     taxi_fare(km / 2, road_out, "Comfort")),
+         transport = ifelse(mode == "Public transport", bus,
+                            ifelse(mode == "Private car", car, cab)),
+         gas_extra = ifelse(district == "Kentron", 0,
+                            extra_gas * rate("gas_per_1000m3") / 1000),
+         time_cost = trip_minutes * workdays * workers / 60 * fraction * hourly,
+         total = rent + utilities + gas_extra + transport + time_cost)
+
+reference <- scenarios %>%
+  filter(district == "Kentron") %>%
+  select(mode, workers, workdays, fraction, extra_gas, reference = total)
+
+taxi_reference <- reference %>%
+  filter(mode == "Public transport") %>%
+  mutate(mode = "Taxi (Comfort)")
+
+reference <- reference %>%
+  filter(mode != "Taxi (Comfort)") %>%
+  rbind(taxi_reference)
+
+scenarios <- scenarios %>%
+  left_join(reference,
+            by = c("mode", "workers", "workdays", "fraction", "extra_gas")) %>%
+  mutate(saving = reference - total)
+
+outside <- scenarios %>%
+  filter(district != "Kentron")
+
+reversals <- sum(outside$saving < 0)
+
+stress_rows <- scenarios %>%
+  filter(workers == 2, workdays == 26, extra_gas == 150, district != "Kentron")
+
+ggplot(stress_rows, aes(x = factor(fraction),
+                        y = factor(label, levels = label_order),
+                        fill = saving / 1000)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.0f", saving / 1000)), size = 2.8) +
+  scale_x_discrete(labels = c("0", "25%", "50%", "100%")) +
+  facet_wrap(~factor(mode, levels = mode_order)) +
+  scale_fill_gradient2(low = "#B65D34", mid = "white", high = "#78A4B8",
+                       midpoint = 0, limits = c(-150, 150),
+                       breaks = c(-100, 0, 100)) +
+  labs(title = "Saving versus Kentron in a heavy winter (thousand AMD)",
+       x = "Value of time (share of the average hourly wage)",
+       y = "District (number of ads)",
+       fill = "Saving per month\n(thousand AMD)",
+       caption = paste("2 commuters (separate trips), 26 days, +150 m3 gas outside Kentron.",
+                       "Taxi is compared with Kentron by bus. Negative: Kentron is cheaper.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom")
+```
+
+To test **H4**, we combined heavier assumptions: one or two commuters, 16, 22
+or 26 working days, a value of time from zero to the full wage, and up to
+150 m³ of extra gas for a colder flat outside the centre. Figure 6 shows the
+heaviest case. `r sum(stress_rows$saving >= 0)` of its
+`r nrow(stress_rows)` cells still show a saving (blue); the reddish cells, and
+the cells marked "-0", show where Kentron becomes cheaper. Of all `r nrow(outside)` combinations outside
+Kentron, `r reversals` are more expensive than Kentron:
+`r sum(outside$saving < 0 & outside$mode == "Taxi (Comfort)")` with a taxi
+and `r sum(outside$saving < 0 & outside$workers == 2)` with two commuters.
+All reversals happen in districts with a small rent saving or a long trip
+(`r paste(sort(unique(outside$district[outside$saving < 0])), collapse = ", ")`),
+mostly with a daily taxi. So **H4** is supported, but only for a small set of heavy
+what-if cases. They are examples, not probabilities.
+
+# Conclusion and recommendations
+
+The charts support **H1**, **H2** and **H3** in our baseline. Rent is the
+largest monthly cost, and the rent gap between Kentron and the other districts
+is larger than the extra cost of commuting. All `r cheaper` of the
+`r nrow(noncentral)` district–mode examples stay cheaper than Kentron, even
+after commuting time is given a money value, and they would stay cheaper even
+if an hour were worth the full average wage. The daily taxi leaves the
+smallest saving,
+`r format(round(min(noncentral$saving[noncentral$mode == "Taxi (Comfort)"])), big.mark = ",")`
+AMD a month in `r focus_district`. **H4** is also supported, but only in heavy
+cases: strong taxi surge pricing, or two commuters working many days in a
+cold winter, can make Kentron the cheaper choice in `r reversals` of the
+`r nrow(outside)` what-if combinations.
+
+For a renter who works in the centre we recommend:
+
+1. Compare the whole monthly budget, not only the rent.
+2. Commuting by bus or car from a cheaper district saved money in every
+   baseline example. A daily taxi can still save money, but only if surge
+   pricing is rare.
+3. Districts with a small rent saving and a long trip, such as
+   `r focus_district`, save the least. A household with two commuters should
+   check a real offer there against its own commute.
+
+The main limits are the single-agency sample of asking rents, the modeled
+travel times and the assumed winter bills. Appendix A lists every
+assumption. A larger sample from several agencies, and timed journeys, would
+make the comparison stronger.
+
+# References
+
+- Alonso, W. (1964). *Location and Land Use: Toward a General Theory of Land
+  Rent*. Harvard University Press.
+- Armstat (2026). Average monthly nominal wages, SDG indicator 8.5.1.
+  <https://sdg.armstat.am/8-5-1-a-iframe/>. Accessed 5 November 2026.
+- Asian Development Bank (2019). *Armenia's Transformative Urban Future:
+  National Urban Assessment*. ADB, Manila.
+  <https://doi.org/10.22617/TCS190594-2>. Accessed 4 December 2026.
+- Center for Neighborhood Technology (2025). H+T Affordability Index: About
+  the Index. <https://htaindex.cnt.org/about/>. Accessed 4 December 2026.
+- Electric Networks of Armenia (2026). Household electricity tariffs.
+  <https://www.ena.am/Info.aspx?id=11&lang=2>. Accessed 5 November 2026.
+- Madoyan, H. (2026). DS116 Data Visualization lecture materials. American
+  University of Armenia.
+  <https://github.com/ReneViva/DS116-Data-Visualization>.
+- Mattingly, K. and Morrissey, J. (2014). Housing and transport expenditure:
+  Socio-spatial indicators of affordability in Auckland. *Cities*, 38, 69–83.
+  <https://doi.org/10.1016/j.cities.2014.01.004>. Accessed 4 December 2026.
+- Mediamax (2020). Yandex.Traffic and the coronavirus in Yerevan, 1 July 2020
+  (weekday traffic chart, February 2020).
+  <https://mediamax.am/ru/news/yerevan/38359/>. Accessed 24 November 2026.
+- Mills, E. S. (1967). An aggregative model of resource allocation in a
+  metropolitan area. *American Economic Review*, 57(2), 197–210.
+- Muth, R. F. (1969). *Cities and Housing: The Spatial Pattern of Urban
+  Residential Land Use*. University of Chicago Press.
+- Numbeo (2026). Traffic in Yerevan.
+  <https://www.numbeo.com/traffic/in/Yerevan>. Accessed 24 November 2026.
+- PAN.am (2026). Yerevan mayor calls for measures to ease traffic jams,
+  12 October 2026. <https://www.pan.am/en/626214>. Accessed 24 November 2026.
+- Project OSRM (2026). OSRM HTTP API, with OpenStreetMap data.
+  <https://project-osrm.org/docs/v26.5.0/http>. Accessed 5 November 2026.
+- Public Services Regulatory Commission (2022). Natural gas tariff decision,
+  1 March 2022. <https://www.psrc.am/contents/newsPress/gas-tariff-22>.
+  Accessed 5 November 2026.
+- Small, K. A. (2012). Valuation of travel time. *Economics of
+  Transportation*, 1(1), 2–14. <https://doi.org/10.1016/j.ecotra.2012.09.002>.
+  Accessed 4 December 2026.
+- U.S. Department of Transportation (2016). *Revised Departmental Guidance on
+  Valuation of Travel Time in Economic Analysis* (Revision 2). USDOT,
+  Washington, DC. <https://www.transportation.gov/sites/dot.gov/files/docs/Revised%20Departmental%20Guidance%20on%20Valuation%20of%20Travel%20Time%20in%20Economic%20Analysis%20-%20September%202016.pdf>.
+  Accessed 4 December 2026.
+- Veolia Djur (2026). 2026 drinking water tariff.
+  <https://www.veolia.am/en/news/2026-drinking-water-tariff-consumers-will-not-increase>.
+  Accessed 5 November 2026.
+- Wickham, H. et al. ggplot2 and dplyr: R package documentation.
+  <https://ggplot2.tidyverse.org/>, <https://dplyr.tidyverse.org/>.
+- World Bank (2024). *Housing response and Mortgage market Enhancement (HOME)
+  Project (P508310): Project Information Document, Concept Stage*. Report
+  No. PIDDC01132. <https://documents1.worldbank.org/curated/en/099120224152038085/pdf/P5083101121b7f0f181f1170a8c592bb69.pdf>.
+  Accessed 4 December 2026.
+- WSE.AM (2026). Rental catalogue and public property API. Snapshot of
+  5 November 2026. <https://wse.am/en/apartments-for-rent-yerevan>.
+- Yandex Go (2026). Ride fares in Yerevan: Comfort and Start.
+  <https://taxi.yandex.com/en_am/yerevan/tariff/business/>. Accessed
+  24 November 2026.
+- Yerevan Municipality (2026). Unified public transport ticket comparison.
+  <https://transport.yerevan.am/>. Accessed 5 November 2026.
+
+# Appendix {-}
+
+## A. Assumptions and limits {-}
+
+- **Sample:** one agency's ads on 5 November 2026; asking prices, not signed
+  leases. `r sum(districts$n < 10)` districts have fewer than 10 ads.
+- **Household:** one commuter, 22 working days, a return trip each day: in at
+  08:45 and home at 18:30.
+- **Winter bills:** the same in every district. Heating is counted once, as
+  gas.
+- **Traffic:** Yandex does not publish how its score turns into minutes. With
+  0.13, the evening peak (score 7.8) adds about 75%, close to the Yerevan
+  mayor's October 2026 statement that rush-hour trips can take up to 70–80%
+  longer. As that is a maximum, 0.13 probably overstates delays, which works
+  against the far districts. The scores come from Yandex's February 2020
+  weekday chart and are a city-wide average.
+- **Bus time** already includes traffic (12 km/h). Car cost per km ignores
+  extra fuel used in traffic.
+- **Taxi:** Yandex rates are maximums; surge and any pickup fee are not in the
+  baseline. Waiting for the car costs time, not money.
+- **Time** is valued at half of the 2025 average gross wage divided by 176
+  hours. A value of zero gives the cash-only result.
+- **District budgets** combine district medians; they are examples, not real
+  household bills.
+
+## B. Additional figures {-}
+
+Figure 7 shows how the traffic model turns Yandex's traffic score into
+driving minutes for three districts.
+
+```{r traffic, fig.width = 5.5, fig.height = 2.8, out.width = "65%", fig.cap = "Modeled driving time to Republic Square through a weekday, for three districts."}
+traffic$hour <- as.numeric(substr(traffic$time, 1, 2)) +
+  as.numeric(substr(traffic$time, 4, 5)) / 60
+
+by_hour <- expand.grid(time = traffic$time,
+                       district = c("Kentron", "Arabkir", "Avan"),
+                       stringsAsFactors = FALSE) %>%
+  left_join(traffic, by = "time") %>%
+  left_join(districts, by = "district") %>%
+  mutate(road_minutes = minutes / 2 * (1 + k * (yandex_score - 2)))
+
+by_hour$district <- factor(by_hour$district,
+                           levels = c("Avan", "Arabkir", "Kentron"))
+
+ggplot(by_hour, aes(x = hour, y = road_minutes, color = district)) +
+  geom_line(linewidth = 1) +
+  geom_vline(xintercept = c(8.75, 18.5), linetype = "dotted") +
+  scale_x_continuous(breaks = seq(7, 22, by = 3)) +
+  scale_color_manual(values = c("Kentron" = "grey40",
+                                "Arabkir" = "#286C8E",
+                                "Avan" = "#7A5195")) +
+  labs(title = "Driving time to Republic Square through the day",
+       x = "Departure time (hour of a weekday)",
+       y = "Minutes, one way (modeled)",
+       color = "District",
+       caption = paste("Empty-road time x (1 + 0.13 x (Yandex traffic score - 2)).",
+                       "Dotted lines: our trips, 08:45 and 18:30.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom")
+```
+
+A trip from Avan takes
+`r round(by_hour$road_minutes[by_hour$district == "Avan" & by_hour$time == "07:00"], 1)`
+minutes at 07:00 and
+`r round(by_hour$road_minutes[by_hour$district == "Avan" & by_hour$time == "18:30"], 1)`
+minutes at 18:30. Far districts lose more minutes, because the model stretches
+each trip by the same percentage.
+
+Figure 8 repeats the taxi comparison of the Analysis section for both Yandex classes and
+for surge multipliers from 1.0 (normal price) to 2.0 (double price).
+
+```{r taxi_classes, fig.height = 3.4, out.width = "80%", fig.cap = "Monthly saving of a daily taxi user in each district compared with a Kentron renter who takes the bus, by taxi class and surge."}
+ggplot(surge_grid, aes(x = surge, y = saving / 1000, color = class)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  facet_wrap(~factor(label, levels = label_order), nrow = 2,
+             labeller = as_labeller(function(x) sub(" (", "\n(", x, fixed = TRUE))) +
+  scale_x_continuous(breaks = c(1, 1.5, 2), labels = c("1", "1.5", "2")) +
+  scale_color_manual(values = c("Start" = "#286C8E", "Comfort" = "#AF572E"),
+                     breaks = c("Start", "Comfort")) +
+  labs(title = "Daily taxi from a cheaper district vs. Kentron by bus",
+       x = "Surge multiplier (1 = normal price)",
+       y = "Saving vs Kentron\n(thousand AMD per month)",
+       color = "Yandex taxi class",
+       caption = paste("Below the dashed line, Kentron with the bus is cheaper.",
+                       "Fares are rounded up to 100 AMD.",
+                       sep = "\n")) +
+  theme(legend.position = "bottom",
+        strip.text = element_text(size = 8),
+        panel.spacing.x = unit(1, "lines"))
+```

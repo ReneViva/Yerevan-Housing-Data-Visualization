@@ -1,6 +1,6 @@
 ---
 name: knit-report
-description: Knit the Yerevan housing R Markdown report (HTML, PDF and six chart PNGs) with the project's pinned R 4.5.0 and Pandoc, check the outputs, and compare results with the archived baseline. Use after any change to the Rmd or data, before updating the Word companion, and before saying the report works.
+description: Knit the Yerevan housing R Markdown report (PDF, HTML and eight chart PNGs) with the project's pinned R 4.5.0 and Pandoc, check the outputs, and compare results with the archived baseline. Use after any change to the Rmd or data, before updating the Word companion, and before saying the report works.
 ---
 
 # Knit the report

@@ -1,6 +1,6 @@
 ---
 name: update-companion
-description: Rebuild Yerevan_Housing_Code_Companion.docx from the current Rmd so its chunk labels, order, code and six charts match exactly, then check the rendered pages. Use whenever Rmd code, chunk labels, charts or results change.
+description: Rebuild Yerevan_Housing_Code_Companion.docx from the current Rmd so its chunk labels, order, code and eight charts match exactly, then check the rendered pages. Use whenever Rmd code, chunk labels, charts or results change.
 ---
 
 # Update the Word code companion
@@ -27,7 +27,7 @@ The Word guide must explain the **exact** Rmd code. Never retype code by hand.
    ```
 
    The builder re-opens the saved file and fails if the Word code differs from
-   the Rmd or if there aren't six images.
+   the Rmd or if a chart image is missing.
 
 5. Check the pages visually. Export to PDF with Microsoft Word (the archived
    `_archive/revision-tools/render_word.ps1` shows a safe read-only method; copy
