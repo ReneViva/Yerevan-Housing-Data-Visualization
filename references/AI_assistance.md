@@ -84,6 +84,25 @@ request, Claude:
 The analysis, data and numerical results did not change. The archived baseline
 checks still pass.
 
+## 6 December 2026: a friendlier Word companion
+
+At the user's request ("I cannot understand it"), Claude (Claude Code) rewrote
+the Word companion, which is a study aid and is not submitted:
+
+- new design with colour-coded boxes (plain words, how to read the chart,
+  code explanation, result, meaning, likely exam questions);
+- a "big picture" page, a map of the chunks, and a glossary with everyday
+  comparisons;
+- ten formula cards (value of time, winter bill, traffic, travel time, taxi
+  fare, transport cost, monthly totals, saving, break-even, what-if count).
+  Each card colours every part of the formula and works it through with the
+  real numbers of the hardest district. The builder recalculates every worked
+  example and stops if it does not match R's own results;
+- the code is shown piece by piece, each piece followed by its explanation,
+  and is still extracted from the Rmd and checked line by line.
+
+The Rmd, the data and the results did not change.
+
 ## Before submission
 
 

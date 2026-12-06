@@ -2,424 +2,552 @@
   {
     "label": "setup",
     "title": "Set up the report",
+    "plain": "Before cooking, you set the table. This chunk sets the rules for the whole report once, and opens the two toolboxes we use: ggplot2 for charts and dplyr for tables.",
     "purpose": "Choose how every chunk and chart behaves and load the packages, before any analysis runs.",
+    "formulas": [],
     "blocks": [
       {
         "start": 1,
         "end": 4,
-        "explanation": "knitr::opts_chunk$set sets defaults for all chunks. echo = FALSE hides the code, as the course guidelines ask; message and warning = FALSE keep package messages out of the report. Charts are drawn 7 inches wide, shown at 80% of the page width, centred, placed near their text (fig.pos), drawn as PNG images at 150 dpi and saved in the figures folder (fig.path)."
+        "explanation": "`knitr::opts_chunk$set(...)` sets the default rules for **every** chunk, so we write them only once.\n`echo = FALSE` hides the code in the PDF (the professor asked for a report without visible code). `message = FALSE` and `warning = FALSE` keep package notes out of the report.\nThe `fig.` settings are about charts: `fig.width = 7` and `fig.height = 3.8` are the drawing size in inches, `out.width = \"80%\"` shows the chart at 80% of the page width, `fig.align = \"center\"` centres it, `fig.pos = \"!htb\"` asks LaTeX to keep each chart close to its text, `dpi = 150` and `dev = \"png\"` save sharp PNG pictures, and `fig.path = \"figures/\"` puts those pictures in the figures folder."
       },
       {
         "start": 5,
         "end": 5,
-        "explanation": "options(scipen = 999) tells R to print large numbers such as 500000 in full instead of scientific notation like 5e+05."
+        "explanation": "`options(scipen = 999)` tells R to print big numbers in full, for example 500000, and not in scientific notation like 5e+05."
       },
       {
         "start": 7,
         "end": 8,
-        "explanation": "library loads ggplot2 for charts and dplyr for data steps such as group_by, mutate and filter. The guidelines ask for all libraries in the setup chunk."
+        "explanation": "`library()` opens a package. **ggplot2** draws every chart; **dplyr** gives us the table verbs `group_by`, `summarise`, `mutate`, `filter`, `select` and `left_join`. The guidelines ask for all `library()` calls in this first chunk."
       },
       {
         "start": 10,
         "end": 10,
-        "explanation": "theme_set(theme_bw()) gives every chart a white background, which makes light colours easier to see."
+        "explanation": "`theme_set(theme_bw())` gives every chart the same clean look: a white background with light grid lines, so light colours are easy to see."
       }
     ],
-    "expected": "No visible output; the chunk is hidden with include = FALSE.",
-    "interpretation": "These settings make the report readable and save every chart automatically.",
-    "hypothesis": "Setup only; it does not test anything."
+    "expected": "Nothing visible: the chunk has include = FALSE.",
+    "interpretation": "These settings make the report look the same every time and save every chart automatically in the figures folder.",
+    "hypothesis": "Setup only; it does not test anything.",
+    "ask": [
+      {
+        "q": "Why is there no code in the PDF?",
+        "a": "Because of `echo = FALSE` in line 1. It hides the code of every chunk, as the course guidelines ask. The code is still there in the Rmd, and it runs."
+      },
+      {
+        "q": "Why only two packages?",
+        "a": "ggplot2 and dplyr are the main packages of the course, and they are enough: ggplot2 draws all eight charts and dplyr does all the table work."
+      }
+    ]
   },
   {
     "label": "load",
     "title": "Load the data and state the assumptions",
+    "plain": "This is our ingredients list. We open the five data files, and we write every assumption as a named number at the top, so anyone can see it, check it and change it.",
     "purpose": "Read the five data files and write every assumption as a named number, so a reader can see and change it in one place.",
+    "formulas": ["F1", "F2", "F3", "F5"],
     "blocks": [
       {
         "start": 1,
         "end": 5,
-        "explanation": "read.csv reads each CSV into a table: the rental ads, the utility and bus tariffs, the wages, the Yandex taxi rates and the Yandex traffic score by time of day."
+        "explanation": "`read.csv` opens a CSV file (a simple table saved as text) and turns it into an R table, called a data frame. The arrow `<-` means \"save the result under this name\".\nAfter these five lines we have: `rentals` (the flat ads), `tariffs` (official prices of electricity, gas, water and bus tickets), `wages` (the average wage by year), `taxi` (Yandex taxi prices) and `traffic` (the Yandex traffic score for every 15 minutes of a weekday)."
       },
       {
         "start": 7,
         "end": 7,
-        "explanation": "rate is a tiny function. rate(\"fare_single\") finds the row named fare_single in the tariffs table and returns its value."
+        "explanation": "`rate` is a small helper function that we wrote ourselves. Read `tariffs$value[tariffs$parameter == name]` from the inside out: in the `tariffs` table, find the row whose `parameter` equals the name we ask for, and give back its `value`.\nSo `rate(\"fare_single\")` gives the price of one bus ticket. It saves us from writing the long lookup again and again."
       },
       {
         "start": 9,
         "end": 10,
-        "explanation": "The household: one commuter who travels to the centre on 22 days a month."
+        "explanation": "Our example household: **one person** (`commuters <- 1`) who goes to work in the centre on **22 days a month** (`days <- 22`). The stress test later tries 2 people and 16 or 26 days."
       },
       {
         "start": 12,
         "end": 14,
-        "explanation": "The 2025 average gross monthly wage divided by 176 working hours (22 days x 8 hours) gives an hourly wage. Half of it is used as the value of one hour of commuting."
+        "explanation": "These three lines turn a monthly wage into the money value of one hour of commuting (**Formula F1**).\n`wages$Value[wages$Year == 2025]` takes the 2025 average monthly wage. Dividing by `22 * 8` (22 days of 8 hours = 176 working hours) gives the wage per hour. `time_value` is half of it, because transport research says people value commuting time at about half of their wage."
       },
       {
         "start": 16,
         "end": 19,
-        "explanation": "Winter bills: 150 kWh of daytime and 50 kWh of night electricity, 100 cubic metres of gas (the heating) and 8 cubic metres of water, priced with the official tariffs. The same bill is used in every district."
+        "explanation": "The winter utility bill of one month (**Formula F2**). Each amount (kWh of electricity, m³ of gas and water) is multiplied by its official price, and the four parts are added up.\nThe gas price is given per 1000 m³, so we divide it by 1000 to get the price of one m³. A `+` at the end of a line means the sum continues on the next line.\nGas is the heating, so heating is counted only once. The bill is the same in every district."
       },
       {
         "start": 21,
         "end": 23,
-        "explanation": "k = 0.13 means each Yandex traffic point above 2 adds 13% to the empty-road driving time. The scores at 08:45 (trip to work) and 18:30 (trip home) are read from the traffic table."
+        "explanation": "`k <- 0.13` is the strength of the traffic effect (**Formula F3**): every traffic point above 2 makes the drive 13% longer.\nThe next two lines look up the Yandex traffic score at **08:45** (the trip to work) and at **18:30** (the trip home) in the `traffic` table."
       },
       {
         "start": 25,
         "end": 25,
-        "explanation": "A taxi passenger waits about 3 minutes for the car on each trip. This costs time, not money."
+        "explanation": "`taxi_wait <- 3`: we assume you wait about 3 minutes for the taxi to arrive on every trip. Waiting costs time, not money."
       },
       {
         "start": 27,
         "end": 33,
-        "explanation": "taxi_fare follows Yandex's published rules. match finds the row for the chosen class (Start or Comfort). The price is the minimum price, plus the price per km after the first 1 km, plus the price per minute after the first 2.5 minutes. pmax(..., 0) stops these extra parts from going below zero. The total is multiplied by any surge and rounded up to the next 100 AMD with ceiling."
+        "explanation": "`taxi_fare` is our own function that copies Yandex's price rule (**Formula F5**). You give it the distance (`km`), the driving time (`minutes`), the class (\"Start\" or \"Comfort\") and the `surge` (1 means the normal price).\nLine 28: `match` finds the row of the chosen class in the `taxi` table and keeps it as `t`.\nLines 29–31: price = minimum price + price per km for every km after the first one + price per minute for every minute after the first 2.5. `pmax(..., 0)` means \"never below 0\", so a very short trip does not get a negative extra.\nLine 32: multiply by the surge, divide by 100, round **up** with `ceiling`, and multiply by 100 again. This rounds the fare up to the next 100 AMD (for example 1,201 becomes 1,300)."
       }
     ],
-    "expected": "No chart; the data and assumptions are stored for the next chunks.",
+    "expected": "No chart. The data and the assumptions are stored for the next chunks.",
     "interpretation": "Every later number is built from these inputs, so changing one assumption here changes the whole report.",
-    "hypothesis": "The assumptions describe the household and costs that the question compares."
+    "hypothesis": "The assumptions describe the household and the costs that the research question compares.",
+    "ask": [
+      {
+        "q": "Why put all the assumptions at the top?",
+        "a": "So they are easy to see and to check. If someone asks \"what if people work 26 days?\", we change one number and the whole report updates by itself."
+      },
+      {
+        "q": "Why is an hour of commuting worth half the wage?",
+        "a": "Transport research (Small, 2012; U.S. Department of Transportation, 2016) finds that people value commuting time at about 50% of their wage. We also test 0%, 25% and 100% later, so our answer does not depend on this one choice."
+      }
+    ]
   },
   {
     "label": "rent",
-    "title": "Where is rent cheaper",
+    "title": "Where is rent cheaper?",
+    "plain": "We sort the flat ads into districts and ask a simple question: what does a typical flat cost in each district, and how much do you save compared with the centre (Kentron)?",
     "purpose": "Compare asking rents across districts and build the district summary table used by every later chart.",
     "figure": "figures/rent-1.png",
+    "read_chart": "Each horizontal box is **one district**. The thick line inside the box is the **median** rent (the middle ad). The box covers the middle half of the ads; the thin lines and the dots show the cheaper and more expensive ads.\n**Grey** = Kentron (the centre). **Dark blue** = districts with 10 or more ads. **Light blue** = districts with fewer than 10 ads, where the median is less reliable.\nThe districts are sorted from the cheapest (bottom) to the most expensive (top). The number after each name, like (n=9), is the number of ads.",
+    "formulas": [],
     "blocks": [
       {
         "start": 1,
         "end": 6,
-        "explanation": "group_by(district) splits the ads by district. summarise makes one row per district: n counts the ads, and median gives the middle rent, road distance and empty-road driving time."
+        "explanation": "This builds the `districts` table, the most important table of the report: **one row per district**.\n`%>%` is the pipe; read it as \"and then\". `group_by(district)` puts the ads into piles, one pile per district. `summarise` then writes one summary row for each pile:\n`n = n()` counts the ads, `rent = median(rent_amd)` is the middle rent, and `km` and `minutes` are the middle road distance and empty-road driving time of a round trip to Republic Square.\nWe use the median, not the mean, because a few very expensive flats would pull the mean up."
       },
       {
         "start": 8,
         "end": 8,
-        "explanation": "rent_kentron stores Kentron's median rent, the number every district is compared with."
+        "explanation": "Saves Kentron's median rent as `rent_kentron`. Every other district is compared with this number."
       },
       {
         "start": 10,
         "end": 10,
-        "explanation": "order sorts the districts from cheapest to most expensive median rent. Later charts use this order."
+        "explanation": "`order(districts$rent)` gives the row positions from the cheapest to the most expensive district, and `district_order` keeps the district names in that order. Honest note: no later chunk uses `district_order`; the charts use `label_order` from line 13 instead."
       },
       {
         "start": 12,
         "end": 13,
-        "explanation": "paste0 builds labels such as \"Davtashen (n=9)\" so every chart shows how many ads a district has. label_order keeps the districts in order of median rent."
+        "explanation": "`paste0` glues pieces of text together without spaces, making labels like \"Davtashen (n=9)\". This way every chart shows how many ads stand behind each district. `label_order` keeps these labels in the same cheap-to-expensive order."
       },
       {
         "start": 15,
         "end": 19,
-        "explanation": "left_join adds each district's label and number of ads to every ad and saves the result in a new table, rentals_plot. The original rentals table is not changed, so the chunk can be run again (for example with Run All) without errors. mutate with ifelse puts each ad in a group: Kentron, districts with fewer than 10 ads (read with care), or districts with 10 or more ads."
+        "explanation": "`left_join` adds the `label` and `n` of the right district to every single ad (it matches the rows by the `district` column). The result is saved as a **new** table, `rentals_plot`, so the original `rentals` table never changes and Run All can be repeated without errors.\n`mutate` adds a column called `group`. The two `ifelse` work like \"if … else if … else\": Kentron → \"Kentron\"; else, fewer than 10 ads → \"Fewer than 10 ads (read with care)\"; otherwise → \"10 or more ads\"."
       },
       {
         "start": 21,
         "end": 34,
-        "explanation": "geom_boxplot draws one box per district: the box holds the middle half of the ads and the line is the median. coord_flip turns the boxes sideways so names are easy to read. The fill colour shows the district group, so sparse districts are marked; rents are shown in thousands of AMD. labs gives the chart a title, meaningful axis titles and a legend title, and the legend is placed below the chart."
+        "explanation": "The chart, built in layers joined with `+`.\n`ggplot(...)` chooses the table, and `aes(...)` connects columns to the picture: district labels on x, rent in thousand AMD on y (`rent_amd / 1000`), and the fill colour by `group`. `factor(label, levels = label_order)` keeps the districts in rent order.\n`geom_boxplot` draws the boxes. `coord_flip` turns the chart sideways, so long district names are easy to read. `scale_fill_manual` picks our own colours. `labs` writes the title, axis names, legend title and caption. `theme(legend.position = \"bottom\")` moves the legend under the chart."
       }
     ],
-    "expected": "Horizontal boxplots of monthly rent for 11 districts.",
-    "interpretation": "Kentron has the highest median rent, but the boxes overlap, so a cheaper district does not guarantee a cheaper flat.",
-    "hypothesis": "Evidence for H1. This is the rent saving that commuting costs must be weighed against."
+    "expected": "Horizontal boxplots of monthly rent for every district.",
+    "interpretation": "Kentron has the highest median rent, so moving out saves rent. But the boxes overlap: a cheaper district does not guarantee a cheaper flat.",
+    "hypothesis": "Evidence for H1. This rent saving is what the commuting costs must be weighed against.",
+    "ask": [
+      {
+        "q": "Why a boxplot and not a bar chart of the medians?",
+        "a": "A boxplot shows the median **and** the spread of the ads. It lets us see that the boxes overlap, so some Kentron flats are cheaper than some flats elsewhere. A bar of the median would hide that."
+      },
+      {
+        "q": "What does (n=9) mean, and why are some boxes light blue?",
+        "a": "It means there are only 9 ads in that district. With so few ads the median can move a lot, so we colour those districts light blue and say \"read with care\"."
+      }
+    ]
   },
   {
     "label": "commute",
-    "title": "How long is the commute",
+    "title": "How long is the commute?",
+    "plain": "How long does it take to get from each district to Republic Square: by bus, by car and by taxi? Here we build the travel times that every cost later depends on.",
     "purpose": "Model a round trip to Republic Square by bus, car and taxi for every district.",
     "figure": "figures/commute-1.png",
+    "read_chart": "Each district has **three bars**, one for each way of travelling. The bar length is the average **one-way** trip in minutes.\n**Light blue** = public transport, **dark blue** = private car, **brown** = Yandex taxi.\nThe districts are in the same cheap-to-expensive order as Figure 1, so you can compare rent and travel time side by side.",
+    "formulas": ["F3", "F4"],
     "blocks": [
       {
         "start": 1,
         "end": 3,
-        "explanation": "road_in and road_out are the one-way driving minutes at 08:45 and at 18:30, using the traffic equation."
+        "explanation": "Adds two new columns to `districts` with the traffic formula (**Formula F3**).\n`minutes / 2` is the empty-road time of **one way** (`minutes` is for the round trip). It is multiplied by the traffic factor `(1 + k * (score - 2))`. `road_in` uses the 08:45 score (going to work) and `road_out` the 18:30 score (coming home)."
       },
       {
         "start": 5,
         "end": 7,
-        "explanation": "Bus round trip: the road distance at 12 km/h, plus 30 minutes of walking and waiting (15 per trip)."
+        "explanation": "The bus table. `mode = \"Public transport\"` writes the name of the mode in every row.\n`trip_minutes` is the whole day's round trip (**Formula F4**): `km / 12` is the hours needed at 12 km/h (distance ÷ speed = time), `* 60` turns hours into minutes, and `+ 30` adds 15 minutes of walking and waiting for each of the two trips."
       },
       {
         "start": 9,
         "end": 11,
-        "explanation": "Car round trip: the two traffic times plus 10 minutes of parking and walking (5 per trip)."
+        "explanation": "The car table: the morning drive + the evening drive + 10 minutes for parking and walking (5 per trip)."
       },
       {
         "start": 13,
         "end": 15,
-        "explanation": "Taxi round trip: the two traffic times plus 3 minutes of waiting for each car."
+        "explanation": "The taxi table: the same two drives (a taxi uses the same roads in the same traffic) + `2 * taxi_wait`, that is 6 minutes of waiting for the car to arrive."
       },
       {
         "start": 17,
         "end": 17,
-        "explanation": "rbind stacks the three tables into one table called travel, with one row per district and mode."
+        "explanation": "`rbind` stacks the three tables on top of each other (they have the same columns) into one table, `travel`, with one row per district and mode."
       },
       {
         "start": 19,
         "end": 22,
-        "explanation": "One colour per mode, reused in later charts. mode_order keeps the same order everywhere."
+        "explanation": "`mode_colors` gives each mode **one colour** that we reuse in every chart: light blue is always the bus, dark blue always the car, brown always the taxi. `names(mode_colors)` gives the three mode names in a fixed order, `mode_order`."
       },
       {
         "start": 24,
         "end": 37,
-        "explanation": "geom_col with position = \"dodge\" puts the three modes side by side for each district. trip_minutes / 2 shows the average one-way trip. labs names both axes and the legend (Commuting mode)."
+        "explanation": "Draws the grouped bars. `y = trip_minutes / 2` shows one way, which is easier to imagine than a round trip.\n`geom_col(position = \"dodge\")` puts the three bars of a district **side by side** instead of on top of each other. `rev(mode_order)` reverses the bar order so that, after `coord_flip`, the bars appear in the same order as the legend; `breaks = mode_order` keeps the legend itself in the normal order.\n`paste(..., sep = \"\\n\")` writes the caption on two lines."
       }
     ],
     "expected": "Grouped horizontal bars of one-way minutes by district and mode.",
-    "interpretation": "The bus is the slowest mode from every district; car and taxi take similar times because they use the same roads.",
-    "hypothesis": "Longer trips are a cost of living farther out; the next charts give them a price."
+    "interpretation": "The bus is the slowest mode from every district. Car and taxi take almost the same time, because they use the same roads.",
+    "hypothesis": "Longer trips are the price of living farther out; the next charts turn them into money.",
+    "ask": [
+      {
+        "q": "Why is the bus always the slowest?",
+        "a": "In the model, buses move at 12 km/h on average (stops and traffic included), and every bus trip also has 15 fixed minutes of walking and waiting."
+      },
+      {
+        "q": "Are these real, measured travel times?",
+        "a": "No, they are modeled: real road distances and empty-road times from OSRM, stretched by the Yandex traffic score. That is why the axis says \"modeled\"."
+      }
+    ]
   },
   {
     "label": "budgets",
-    "title": "What does a month cost",
+    "title": "What does a month cost?",
+    "plain": "We add up everything one month costs: rent + winter bills + transport. One bar is one month of life in one district.",
     "purpose": "Add rent, winter bills and transport into one monthly cash budget for every district and mode.",
     "figure": "figures/budgets-1.png",
+    "read_chart": "Three panels: **bus**, **car** and **taxi**. In each panel every district has one bar: its total monthly cash cost, split into colours.\n**Light blue** = rent, **dark grey** = winter utilities, **brown** = transport.\nCompare the size of the light-blue part with the brown part: rent is by far the biggest piece.",
+    "formulas": ["F5", "F6", "F7"],
     "blocks": [
       {
         "start": 1,
         "end": 1,
-        "explanation": "The bus costs the cheaper of 44 single tickets or one 30-day pass; min picks the smaller number."
+        "explanation": "The monthly bus cost (**Formula F6**). `2 * days * rate(\"fare_single\")` is two single tickets a day for every working day. `rate(\"fare_30day\")` is a 30-day pass. `min` picks whichever is cheaper, and `commuters *` multiplies by the number of people who travel."
       },
       {
         "start": 3,
         "end": 11,
-        "explanation": "mutate adds the cost columns. A car costs 60 AMD per km plus 10,000 AMD parking. A taxi costs a Comfort fare in the morning and in the evening on every working day. ifelse picks the right transport cost for each mode. direct is rent + bills + transport; with_time also adds commuting hours times the value of time."
+        "explanation": "`mutate` adds cost columns to `travel` and saves the result as `budgets` (**Formulas F6 and F7**).\n`car_cost`: 60 AMD for every km driven (`km` is the daily round trip) on every working day, plus 10,000 AMD a month for parking.\n`taxi_cost`: one Comfort taxi to work (driving time `road_in`) and one home (`road_out`) on every working day, priced with our `taxi_fare` function. `km / 2` is the one-way distance.\n`transport`: the two `ifelse` pick the bus cost for bus rows, the car cost for car rows, and the taxi cost otherwise.\n`hours`: hours spent commuting in a month = daily minutes × days × commuters ÷ 60.\n`direct` = rent + utilities + transport: the **cash** you pay.\n`with_time` = direct + hours × `time_value`: cash plus the money value of your time."
       },
       {
         "start": 13,
         "end": 19,
-        "explanation": "rbind builds a long table with one row per cost part (rent, utilities, transport), which is the shape ggplot needs for stacked bars."
+        "explanation": "To draw stacked bars, ggplot needs **one row for each coloured piece** of a bar. So we make three small tables (one for rent, one for utilities, one for transport) with the same four columns (`label`, `mode`, `part`, `amd`), and `rbind` stacks them. This shape is called a \"long\" table."
       },
       {
         "start": 21,
         "end": 22,
-        "explanation": "factor sets the order of the stacked parts."
+        "explanation": "`factor(..., levels = ...)` fixes the order of the three pieces inside each bar."
       },
       {
         "start": 24,
         "end": 42,
-        "explanation": "geom_col stacks the three parts into one bar per district. facet_wrap draws one panel per mode. scale_y_continuous(breaks = c(0, 200, 400)) keeps only three numbers on each panel's axis so they do not run together; the legend is titled Cost component."
+        "explanation": "`geom_col` stacks the pieces into one bar per district (stacking is the default). `facet_wrap(~ mode)` makes three small panels, one per mode, with the same scale, so they are easy to compare.\n`scale_fill_manual` sets the colours and `breaks` the legend order. `scale_y_continuous(breaks = c(0, 200, 400))` shows only three numbers on each axis so they do not crowd. The caption says which parts are observed (rent) and which are modeled."
       }
     ],
     "expected": "Three panels of stacked bars in thousand AMD per month.",
-    "interpretation": "Rent is the largest part everywhere. The bus costs the same everywhere, while a daily taxi grows with distance.",
-    "hypothesis": "Evidence for H2. This is the direct cash cost in the research question, before valuing time."
+    "interpretation": "Rent is the largest part of every budget. The bus costs the same everywhere, while a daily taxi gets more expensive with distance.",
+    "hypothesis": "Evidence for H2. This is the direct cash cost in the research question, before we give time a money value.",
+    "ask": [
+      {
+        "q": "Why does the bus cost the same in every district?",
+        "a": "Yerevan has one flat fare: a ticket costs the same for any distance. So the bus cost depends only on the number of trips, not on where you live."
+      },
+      {
+        "q": "Is `with_time` money that people really pay?",
+        "a": "No. `direct` is real cash. `with_time` adds a money value for the hours lost on the road. We report both, so the reader can choose which one matters to them."
+      }
+    ]
   },
   {
     "label": "savings",
-    "title": "How much saving is left after commuting",
+    "title": "How much saving is left after commuting?",
+    "plain": "For every district we ask: after paying for the longer commute, how much of the rent saving is left? Then we zoom in on the hardest case, the district where the least is left.",
     "purpose": "Compare every district with Kentron and show, for the closest case, where the rent saving goes.",
     "figure": "figures/savings-1.png",
+    "read_chart": "The chart follows **one district**: the one with the smallest saving. Read it from left to right like a story:\nthe rent you save (**up**) → minus extra transport (**down**) → minus the value of extra time (**down**) → the saving that is left.\nEach step has three bars, one per mode. If the \"Saving left\" bars are **above zero**, living in that district is still cheaper than living in Kentron.",
+    "formulas": ["F7", "F8"],
     "blocks": [
       {
         "start": 1,
         "end": 7,
-        "explanation": "central keeps Kentron's costs for each mode, with new names so they can sit next to every district."
+        "explanation": "`central` keeps only Kentron's rows (`filter`) and only the columns we need (`select`). `select` also renames them with a `central_` start, so they do not clash with the district's own columns when we put them side by side."
       },
       {
         "start": 9,
         "end": 15,
-        "explanation": "A Kentron renter does not need a taxi. So the taxi row of central is replaced by Kentron's bus row: a daily taxi user is compared with a Kentron renter who takes the bus."
+        "explanation": "Someone who lives in Kentron is already in the centre and would not take a taxi to work. So the taxi user is compared with a Kentron renter who takes the **bus**.\nLines 9–11 copy Kentron's bus row and rename its mode to \"Taxi (Comfort)\". Lines 13–15 remove Kentron's real taxi row and add this copy instead (`rbind`)."
       },
       {
         "start": 17,
         "end": 21,
-        "explanation": "left_join adds Kentron's numbers to each row. saving is Kentron's total minus the district's total, including time. direct_difference and extra_hours are kept for the break-even chart."
+        "explanation": "`left_join` puts Kentron's numbers next to every district row with the same mode. Then `mutate` calculates:\n`saving` = Kentron's total − this district's total (**Formula F8**). Positive means the district is cheaper.\n`direct_difference` = the district's cash cost − Kentron's cash cost. Negative means the district is cheaper in cash.\n`extra_hours` = how many more hours a month the district's commute takes."
       },
       {
         "start": 23,
         "end": 24,
-        "explanation": "filter removes Kentron itself, leaving 30 district-mode comparisons."
+        "explanation": "`noncentral` removes Kentron itself, because comparing Kentron with Kentron makes no sense. That leaves 10 districts × 3 modes = 30 comparisons."
       },
       {
         "start": 26,
         "end": 26,
-        "explanation": "cheaper counts how many comparisons save money."
+        "explanation": "`noncentral$saving > 0` is TRUE or FALSE for each comparison. `sum` counts the TRUEs, so `cheaper` is the number of comparisons where the district is cheaper than Kentron."
       },
       {
         "start": 28,
         "end": 28,
-        "explanation": "which.min finds the comparison with the smallest saving; its district becomes the focus."
+        "explanation": "`which.min` finds the row with the smallest saving. Its district becomes `focus_district`: the hardest case for our hypotheses."
       },
       {
         "start": 30,
         "end": 34,
-        "explanation": "For the focus district, mutate splits the saving into rent saved, extra transport cost and the value of extra time."
+        "explanation": "For the focus district, `mutate` splits the saving into pieces: `rent_saved` (Kentron's rent − this rent), `transport_added` (extra transport cost) and `time_added` (extra hours × value of time)."
       },
       {
         "start": 36,
         "end": 44,
-        "explanation": "rbind builds a long table with the four steps. Extra costs are made negative so they point down."
+        "explanation": "Builds a long table with four steps for each mode. The extra costs get a minus sign (`-focus$transport_added`), so their bars point **down**."
       },
       {
         "start": 46,
         "end": 48,
-        "explanation": "factor keeps the steps and modes in a sensible order."
+        "explanation": "`factor` sets the order of the steps (left to right) and of the modes."
       },
       {
         "start": 50,
         "end": 65,
-        "explanation": "geom_col draws side-by-side bars for the three modes; geom_hline marks zero; geom_text writes each value, below negative bars and above positive ones. paste(..., sep = \"\n\") puts each caption sentence on its own line. scale_y_continuous(expand = expansion(mult = 0.15)) adds room above and below the bars so the number labels fit; the x-axis and legend have meaningful titles."
+        "explanation": "`geom_col(position = \"dodge\")` puts the three modes side by side. `geom_hline(yintercept = 0)` draws the zero line.\n`geom_text` writes the value on each bar: `vjust` moves the number below negative bars and above positive ones, and `position_dodge(width = 0.75)` puts each number over its own bar.\nThe title is built with `paste`, so it names the focus district automatically. `expansion(mult = 0.15)` adds 15% of empty space above and below, so the numbers fit."
       }
     ],
     "expected": "Grouped bars for the focus district: rent saved, extra transport, extra time and saving left.",
-    "interpretation": "Even the closest case keeps a clear monthly saving; the taxi leaves the smallest one.",
-    "hypothesis": "Evidence for H2 and H3. This directly tests whether extra commuting costs outweigh the rent saving."
+    "interpretation": "Even the hardest case keeps a clear monthly saving; the daily taxi leaves the smallest one.",
+    "hypothesis": "Evidence for H2 and H3. This directly tests whether extra commuting costs outweigh the rent saving.",
+    "ask": [
+      {
+        "q": "Why compare the taxi user with a Kentron renter who takes the bus?",
+        "a": "Because someone living in Kentron is already in the centre and would not pay for a daily taxi. Comparing taxi with taxi would not describe Kentron's real choice."
+      },
+      {
+        "q": "Why show only one district in the chart?",
+        "a": "It is the hardest case: the smallest saving. If even this one stays above zero, all the others do too. The code also counts all of them with `cheaper`."
+      }
+    ]
   },
   {
     "label": "surge",
     "title": "Taxi class and surge pricing: the numbers",
+    "plain": "Taxi prices are not fixed: there is a cheaper class (Start), and at busy times Yandex raises prices (surge). We redo the taxi comparison for all these prices. The chart is in the Appendix.",
     "purpose": "Calculate the monthly saving of a daily taxi user for the Start and Comfort classes and for surge from 1.0 to 2.0. The chart of these numbers is in the Appendix (chunk taxi_classes).",
+    "formulas": ["F5", "F8"],
     "blocks": [
       {
         "start": 1,
         "end": 11,
-        "explanation": "expand.grid makes every combination of surge (1.0, 1.1 ... 2.0), class and district. left_join adds each district's route. mutate prices a month of morning and evening taxis with taxi_fare, works out the hours spent in taxis, values them, and builds the total monthly cost."
+        "explanation": "`expand.grid` makes a table of **every combination** of: 11 surge values (`seq(1, 2, by = 0.1)` = 1.0, 1.1, … 2.0), 2 classes and every district. `stringsAsFactors = FALSE` keeps the text as plain text.\n`left_join` adds each district's distance and driving times. Then `mutate` calculates for every row: `taxi_month` (two taxi rides a day, now with that row's class and surge), `taxi_hours` (monthly hours in taxis, waiting included), `time_cost` (hours × value of time) and `total` (rent + utilities + taxi + time)."
       },
       {
         "start": 13,
         "end": 17,
-        "explanation": "kentron_bus is the monthly total of a Kentron renter who takes the bus. saving is that total minus each taxi user's total. Kentron rows are removed."
+        "explanation": "`kentron_bus` is the full monthly cost (with time) of a Kentron renter who takes the bus. Then `saving = kentron_bus - total` for every row, and `filter` removes Kentron."
       },
       {
         "start": 19,
         "end": 23,
-        "explanation": "At normal prices, class_gap is the average extra monthly cost of Comfort compared with Start. surge_losers lists the districts whose saving falls below zero at some surge level; the text names them."
+        "explanation": "`normal` keeps only surge = 1 (normal prices). `class_gap` is the average monthly difference between Comfort and Start.\n`surge_losers`: `unique` lists the districts whose saving goes below zero in at least one row. The PDF text prints these names automatically."
       }
     ],
     "expected": "No chart. The numbers are used in the Analysis text and in Figure 8.",
-    "interpretation": "Comfort costs more than Start every month. Surge shrinks every saving; in the tightest district it falls below zero at very high surge.",
-    "hypothesis": "This is part of the test of H4: high taxi prices can make Kentron the cheaper choice."
+    "interpretation": "Comfort costs more than Start every month. Surge shrinks every saving; in the tightest district it goes below zero at very high surge.",
+    "hypothesis": "This is part of the test of H4: high taxi prices can make Kentron the cheaper choice.",
+    "ask": [
+      {
+        "q": "What is surge?",
+        "a": "When many people order taxis at the same time, Yandex multiplies the price. Surge 1.5 means 50% more. We test from 1.0 (normal price) to 2.0 (double price)."
+      }
+    ]
   },
   {
     "label": "threshold",
-    "title": "When would the saving disappear",
+    "title": "When would the saving disappear?",
+    "plain": "Living farther out costs you hours. So how much would one hour of commuting have to be worth before the cheaper district stops being cheaper?",
     "purpose": "Find the value of one hour of commuting at which each district stops being cheaper than Kentron.",
     "figure": "figures/threshold-1.png",
+    "read_chart": "Each **dot** is one district (left panel: bus, right panel: car). The dot's position is its **break-even value** of one hour.\nThe **dashed line** is the real average hourly wage.\nA dot to the **right** of the line means: an hour of commuting would have to be worth **more than a full hour's wage** before Kentron became cheaper. So that district is safely cheaper.",
+    "formulas": ["F9"],
     "blocks": [
       {
         "start": 1,
         "end": 3,
-        "explanation": "If a district is cheaper in cash but takes more hours, the break-even value is the cash saving divided by the extra hours. Otherwise it is NA (not available)."
+        "explanation": "`break_even` = the cash you save ÷ the extra hours you travel (**Formula F9**). `-direct_difference` turns the negative difference into a positive saving.\n`ifelse` does this only when it makes sense: the district is cheaper in cash (`direct_difference < 0`) **and** its commute takes longer (`extra_hours > 0`). Otherwise it gives `NA`, which means \"not available\"."
       },
       {
         "start": 5,
         "end": 5,
-        "explanation": "min with na.rm = TRUE finds the smallest break-even value, ignoring NA."
+        "explanation": "`min` finds the smallest break-even value. `na.rm = TRUE` means \"remove the NA values first\"; without it, `min` would answer NA."
       },
       {
         "start": 7,
         "end": 7,
-        "explanation": "Taxi trips are faster than the bus from Kentron, so valuing time only adds to their saving; they have no break-even. This counts them."
+        "explanation": "`is.na` is TRUE for rows without a break-even and `sum` counts them. These are the taxi rows: the taxi is faster than Kentron's bus, so there are no extra hours to pay for."
       },
       {
         "start": 9,
         "end": 10,
-        "explanation": "filter keeps only the rows that have a break-even value."
+        "explanation": "`points` keeps only the rows that have a break-even value. The `!` means NOT: \"keep rows where break_even is **not** NA\"."
       },
       {
         "start": 12,
         "end": 23,
-        "explanation": "geom_point draws one dot per district and mode; geom_vline marks the average hourly wage. A dot to the right of the line means time would have to be worth more than the average wage for Kentron to win. theme(panel.spacing.x = ...) adds space between the panels so the axis numbers of neighbouring panels do not touch."
+        "explanation": "`geom_point` draws one dot per district. `geom_vline` draws a dashed vertical line at the hourly wage (in thousand AMD, like the x-axis). `facet_wrap` makes one panel per mode, and `panel.spacing.x` adds room between the panels so their axis numbers do not touch."
       }
     ],
     "expected": "Dot plots for bus and car with a dashed wage line.",
-    "interpretation": "Every break-even value is well above the average wage, so valuing time does not overturn the result.",
-    "hypothesis": "Evidence for H3. This is the generalized-cost test of the research question, using the value of time."
+    "interpretation": "Every break-even value is far above the average wage, so giving time a money value does not change the result.",
+    "hypothesis": "Evidence for H3. This is the generalized-cost test of the research question, using the value of time.",
+    "ask": [
+      {
+        "q": "Why is this chart needed if we already value time at half the wage?",
+        "a": "Half the wage is an assumption. This chart shows that the answer would stay the same even for much higher values of time, so our conclusion does not hang on that one choice."
+      }
+    ]
   },
   {
     "label": "stress",
-    "title": "When can the answer change",
+    "title": "When can the answer change?",
+    "plain": "Now we try to break our own conclusion. What if two people commute, they work more days, the winter is colder and time is worth more? Where does Kentron finally win?",
     "purpose": "Test the comparison under heavier assumptions: more commuters, more working days, extra heating and higher values of time.",
     "figure": "figures/stress-1.png",
+    "read_chart": "A **heatmap**: each square is one district (row) at one value of time (column), in one mode (panel). The number in the square is the monthly saving in thousand AMD.\n**Blue** = living in that district saves money. **White** = about the same. **Red-brown** = Kentron is cheaper.\nThe chart shows only the heaviest case: 2 commuters, 26 working days and 150 m³ of extra gas outside Kentron.",
+    "formulas": ["F10"],
     "blocks": [
       {
         "start": 1,
         "end": 7,
-        "explanation": "expand.grid makes every combination of 1 or 2 commuters, 16/22/26 days, four values of time, three extra-gas amounts, 11 districts and 3 modes."
+        "explanation": "`expand.grid` makes every combination of: 1 or 2 commuters, 16, 22 or 26 working days, four values of time (0, 25%, 50% and 100% of the wage), three amounts of extra gas (0, 75 and 150 m³), every district and the 3 modes (**Formula F10** counts them)."
       },
       {
         "start": 9,
         "end": 21,
-        "explanation": "left_join adds each district's trip. mutate prices transport for each mode, adds extra gas only outside Kentron, adds the value of time, and sums the total."
+        "explanation": "`left_join` adds each district's trip from `travel`. `mutate` then prices every combination:\n`bus`, `car` and `cab` (taxi) costs for that number of workers and days (`pmin` is the row-by-row version of `min`); `transport` picks the right one; `gas_extra` adds extra heating gas, **only outside Kentron**; `time_cost` = monthly hours × `fraction` × hourly wage; `total` adds everything up."
       },
       {
         "start": 23,
         "end": 25,
-        "explanation": "reference keeps Kentron's total for each combination."
+        "explanation": "`reference` keeps Kentron's total for every combination of household settings."
       },
       {
         "start": 27,
         "end": 33,
-        "explanation": "As before, taxi users are compared with a Kentron renter who takes the bus, so the taxi reference is replaced by the bus reference."
+        "explanation": "As before, taxi users are compared with a Kentron renter who takes the bus, so Kentron's taxi rows are replaced by its bus rows."
       },
       {
         "start": 35,
         "end": 38,
-        "explanation": "saving is Kentron's total minus the district's total in the same combination."
+        "explanation": "`left_join` matches every district row with Kentron's row that has the **same** mode, workers, workdays, value of time and extra gas, so both sides use exactly the same assumptions. Then `saving = reference - total`."
       },
       {
         "start": 40,
         "end": 43,
-        "explanation": "outside keeps only the districts outside Kentron. reversals counts the cases where living outside costs more."
+        "explanation": "`outside` removes Kentron. `reversals` counts the cases with a negative saving, that is, where Kentron is cheaper."
       },
       {
         "start": 45,
         "end": 46,
-        "explanation": "One heavy case is chosen for the chart: two commuters, 26 days and 150 extra cubic metres of gas."
+        "explanation": "`stress_rows` keeps only the heaviest case for the chart: two commuters, 26 days and 150 m³ of extra gas."
       },
       {
         "start": 48,
         "end": 65,
-        "explanation": "geom_tile draws a coloured square for each district and value of time; geom_text writes the saving. scale_fill_gradient2 makes savings blue, losses red and zero white. The legend title says that the colours show the monthly saving in thousand AMD. sprintf(\"%.0f\", ...) prints every saving as a whole number and keeps the minus sign of small losses (\"-0\"), so no negative cell looks like zero. scale_x_discrete labels the value of time as 0, 25%, 50% and 100% of the wage."
+        "explanation": "`geom_tile` draws the coloured squares and `geom_text` writes the saving in each. `sprintf(\"%.0f\", ...)` prints a whole number and keeps the minus sign of small losses (\"-0\"), so no loss looks like zero.\n`scale_fill_gradient2` makes a **diverging** colour scale: red-brown for losses (`low`), white at zero (`midpoint = 0`), blue for savings (`high`). `limits = c(-150, 150)` keeps the scale balanced around zero. `scale_x_discrete` shows 0, 0.25, 0.5 and 1 as 0, 25%, 50% and 100%."
       }
     ],
     "expected": "A heatmap with one panel per mode; blue cells save money, red cells cost more than Kentron.",
-    "interpretation": "Only heavy cases with two commuters make Kentron cheaper. They are what-if cases, not probabilities.",
-    "hypothesis": "Evidence for H4. This checks how much the conclusion depends on the household and winter assumptions."
+    "interpretation": "Only heavy cases, mostly a daily taxi or two commuters, make Kentron cheaper. They are what-if cases, not probabilities.",
+    "hypothesis": "Evidence for H4. This checks how much the conclusion depends on the household and winter assumptions.",
+    "ask": [
+      {
+        "q": "Does the share of red cases tell us how likely it is that Kentron is cheaper?",
+        "a": "No. The combinations are what-if cases that we chose, not a random sample of real households. We can count them, but we cannot turn the count into a probability."
+      },
+      {
+        "q": "Why does extra gas only apply outside Kentron?",
+        "a": "It stands for an older or colder flat farther out that needs more heating. It is a deliberately unfavourable assumption for the cheaper districts."
+      }
+    ]
   },
   {
     "label": "traffic",
-    "title": "How does traffic change the trip during the day",
+    "title": "How does traffic change the trip during the day?",
+    "plain": "This chart shows the traffic formula at work: the same trip gets longer when the city is busy.",
     "purpose": "Turn the Yandex traffic score into driving minutes and show how the trip changes through a weekday (Appendix, Figure 7).",
     "figure": "figures/traffic-1.png",
+    "read_chart": "x-axis: the time of day. y-axis: modeled one-way driving minutes. One line per district: **grey** = Kentron, **blue** = Arabkir, **purple** = Avan.\nThe dotted lines mark 08:45 and 18:30, the two trips we use. A line rises when the traffic score rises.",
+    "formulas": ["F3"],
     "blocks": [
       {
         "start": 1,
         "end": 2,
-        "explanation": "substr cuts \"08:45\" into \"08\" and \"45\"; as.numeric turns them into numbers, so 08:45 becomes 8.75 hours on the x-axis."
+        "explanation": "Turns a clock time into a number for the x-axis. `substr` cuts \"08:45\" into \"08\" (characters 1–2) and \"45\" (characters 4–5), and `as.numeric` turns them into numbers. 8 + 45/60 = 8.75, so 08:45 becomes 8.75."
       },
       {
         "start": 4,
         "end": 9,
-        "explanation": "expand.grid makes every pair of time and district for three example districts. left_join adds the traffic score and the district's route. mutate applies the traffic equation: half the round-trip empty-road time, times 1 + 0.13 x (score - 2)."
+        "explanation": "`expand.grid` makes every pair of time and district for three example districts. The two `left_join` add the traffic score of that time and the route of that district. `mutate` applies the traffic formula (**Formula F3**): half the round-trip empty-road time × `(1 + k * (yandex_score - 2))`."
       },
       {
         "start": 11,
         "end": 12,
-        "explanation": "factor sets the legend order to match the lines from top to bottom."
+        "explanation": "`factor` sets the legend order so that it matches the lines from top to bottom."
       },
       {
         "start": 14,
         "end": 28,
-        "explanation": "geom_line draws one line per district. geom_vline adds dotted lines at 08:45 and 18:30, the two trips used in the report. The caption repeats the equation. The legend is titled District."
+        "explanation": "`geom_line` draws one line per district. `geom_vline` adds dotted lines at 8.75 (08:45) and 18.5 (18:30). `scale_x_continuous(breaks = seq(7, 22, by = 3))` puts a tick every 3 hours. The caption repeats the formula, and the legend is titled District."
       }
     ],
     "expected": "Three lines of driving minutes from 07:00 to 22:00.",
-    "interpretation": "Traffic adds the most time around 18:30. Far districts gain more minutes because the model stretches every trip by the same percentage.",
-    "hypothesis": "Traffic is the reason car and taxi trips cost more time, and taxi trips more money, at rush hour."
+    "interpretation": "Traffic adds the most time around 18:30. Far districts lose more minutes, because the model stretches every trip by the same percentage.",
+    "hypothesis": "Traffic is why car and taxi trips cost more time, and taxi trips more money, at rush hour.",
+    "ask": [
+      {
+        "q": "Why does Avan's line rise more than Kentron's?",
+        "a": "The model stretches every trip by the same percentage. 75% of a long trip is many more minutes than 75% of a short trip."
+      }
+    ]
   },
   {
     "label": "taxi_classes",
     "title": "Appendix chart: Start or Comfort, with surge",
+    "plain": "The picture of the surge numbers: one small panel per district, showing how the taxi user's saving shrinks as prices rise.",
     "purpose": "Draw the surge results from the surge chunk as small panels, one per district.",
     "figure": "figures/taxi_classes-1.png",
+    "read_chart": "One small panel per district. x-axis: surge (1 = normal price, 2 = double price). y-axis: the monthly saving compared with a Kentron renter who takes the bus.\n**Blue** line = Start class, **brown** line = Comfort class. The **dashed line** is zero: if a line goes below it, living in Kentron and taking the bus is cheaper.",
+    "formulas": ["F5", "F8"],
     "blocks": [
       {
         "start": 1,
         "end": 18,
-        "explanation": "geom_line draws one line per class. facet_wrap makes a small panel per district. geom_hline marks zero: below it, living in Kentron and taking the bus would be cheaper. labels = c(\"1\", \"1.5\", \"2\") prints the surge values without extra zeros, and panel.spacing.x puts space between the panels so the tick labels of neighbouring panels do not run together. The labeller in facet_wrap moves the number of ads onto a second line of each panel title, so long district names fit."
+        "explanation": "The chart uses `surge_grid` from the surge chunk. `geom_line` draws one line per taxi class (`color = class`). `geom_hline` draws the dashed zero line.\n`facet_wrap(..., nrow = 2)` makes a small panel for every district, in two rows. The `labeller` uses `sub(\" (\", \"\\n(\", x, fixed = TRUE)` to replace \" (\" with a line break, so a long title like \"Kanaker-Zeytun (n=11)\" fits on two lines.\n`labels = c(\"1\", \"1.5\", \"2\")` prints the surge values without extra zeros, `strip.text = element_text(size = 8)` makes the panel titles smaller, and `panel.spacing.x` puts space between the panels so their numbers do not run together."
       }
     ],
-    "expected": "Ten small panels with two lines each, falling as surge rises.",
-    "interpretation": "Comfort always saves less than Start. Surge shrinks every saving; only the tightest case falls below zero, and only at very high surge.",
-    "hypothesis": "This shows how sure the taxi conclusion is when taxi prices are higher than normal."
+    "expected": "One small panel per district outside Kentron, with two lines each that fall as surge rises.",
+    "interpretation": "Comfort always saves less than Start. Surge shrinks every saving; only the tightest case goes below zero, and only at very high surge.",
+    "hypothesis": "This shows how safe the taxi conclusion is when taxi prices are higher than normal.",
+    "ask": [
+      {
+        "q": "Why does Comfort save less than Start?",
+        "a": "Comfort has a higher minimum price, a higher price per km and a higher price per minute than Start (see the price table in Formula F5). So every Comfort ride costs more."
+      },
+      {
+        "q": "Why small multiples instead of one chart with many lines?",
+        "a": "Twenty lines in one chart would be a tangle. One small panel per district, all with the same axes, is easy to compare: you just look for the lines that cross the dashed zero line."
+      }
+    ]
   }
 ]
